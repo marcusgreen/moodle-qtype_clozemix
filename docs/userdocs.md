@@ -24,7 +24,12 @@ appearance (`{#1}`, `{#2}`, …).
 
 1. In the question bank, choose **Add a new question → Clozemix**.
 2. Give the question a **name** and type the passage into **Question text**,
-   embedding blocks such as `{Paris | Berlin}` where the blanks go.
+   embedding blocks such as `{Paris | Berlin}` where the blanks go. The
+   question-text field is a source editor: typing `{` offers block
+   templates, keywords and classic type codes with explanations, hovering a
+   keyword shows what it does, and likely mistakes (unknown keyword,
+   unclosed brace) are underlined as you type. The field is plain text —
+   write any HTML formatting by hand.
 3. Optionally add **general feedback** (shown after answering) and hints.
 4. Press **Decode and verify the question text** to check the blocks parse
    as you intended — each sub-question is listed with its type, answers,

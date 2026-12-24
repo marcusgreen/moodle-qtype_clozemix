@@ -418,7 +418,11 @@ function qtype_clozemix_initialise_multichoice_subquestion($wrapped) {
  * @return stdClass the extracted question, with options->questions set.
  */
 function qtype_clozemix_extract_question($text) {
-    // Variable $text is an array [text][format][itemid].
+    // Variable $text is an array [text][format][itemid]. A plain string (e.g.
+    // from a textarea form element) is also accepted.
+    if (is_string($text)) {
+        $text = ['text' => $text, 'format' => FORMAT_HTML, 'itemid' => ''];
+    }
     $question = new stdClass();
     $question->qtype = 'clozemix';
     $question->questiontext = $text;

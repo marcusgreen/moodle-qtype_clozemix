@@ -23,6 +23,45 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['clozecatchall'] = 'Catch-all answer (*)';
+$string['clozeerrconflict'] = 'Conflicting or duplicated keywords.';
+$string['clozeerremptyanswer'] = 'Empty answer.';
+$string['clozeerrtypecode'] = 'Unknown classic type code.';
+$string['clozeerrunclosed'] = 'Unclosed { — this block has no closing brace.';
+$string['clozeerrunknownkw'] = 'Unknown keyword.';
+$string['clozefrcorrect'] = 'Fully correct answer (=)';
+$string['clozefrnegative'] = 'Negative credit, e.g. -25%';
+$string['clozefrpercent'] = 'Partial credit, e.g. 50%';
+$string['clozefeedback'] = 'Per-answer feedback (#...)';
+$string['clozekwcase'] = 'Case-sensitive short answer';
+$string['clozekwcheckboxes'] = 'Multi-response: several answers can be selected';
+$string['clozekwdropdown'] = 'Drop-down menu in the text (default)';
+$string['clozekwhorizontal'] = 'Horizontal list of choices';
+$string['clozekwmc'] = 'Multiple choice, single answer';
+$string['clozekwnum'] = 'Numerical answer';
+$string['clozekwpts'] = 'Marks for this sub-question (e.g. 2 pts:)';
+$string['clozekwsa'] = 'Short answer (all answers correct by default)';
+$string['clozekwshuffled'] = 'Shuffle the choices';
+$string['clozekwvertical'] = 'Vertical list of choices';
+$string['clozetmplclassic'] = 'New block in classic syntax';
+$string['clozetmplcheckboxes'] = 'New multi-response block';
+$string['clozetmplmc'] = 'New multiple-choice block (first answer correct)';
+$string['clozetmplpts'] = 'New block worth 2 marks';
+$string['clozetmplsa'] = 'New short-answer block';
+$string['clozetolerance'] = 'Accepted error, e.g. ±0.5';
+$string['clozetypemc'] = 'Classic: multiple choice drop-down';
+$string['clozetypemch'] = 'Classic: multiple choice horizontal';
+$string['clozetypemchs'] = 'Classic: multiple choice horizontal shuffled';
+$string['clozetypemcv'] = 'Classic: multiple choice vertical';
+$string['clozetypemcvs'] = 'Classic: multiple choice vertical shuffled';
+$string['clozetypemcs'] = 'Classic: multiple choice shuffled';
+$string['clozetypemr'] = 'Classic: multi-response';
+$string['clozetypemrh'] = 'Classic: multi-response horizontal';
+$string['clozetypemrhs'] = 'Classic: multi-response horizontal shuffled';
+$string['clozetypemrs'] = 'Classic: multi-response shuffled';
+$string['clozetypenumerical'] = 'Classic: numerical';
+$string['clozetypesa'] = 'Classic: short answer';
+$string['clozetypesac'] = 'Classic: short answer, case-sensitive';
 $string['confirmquestionsaveasedited'] = 'I confirm that I want the question to be saved as edited';
 $string['confirmsave'] = 'Confirm then save {$a}';
 $string['correctanswer'] = 'Correct answer';

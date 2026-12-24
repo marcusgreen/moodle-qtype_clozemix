@@ -82,15 +82,34 @@ class qtype_clozemix_edit_form extends question_edit_form {
     }
 
     protected function definition_inner($mform) {
+        global $PAGE;
         $mform->addElement('hidden', 'reload', 1);
         $mform->setType('reload', PARAM_INT);
 
         // Remove meaningless defaultmark field.
         $mform->removeElement('defaultmark');
+
+        // The question text is plain text (FORMAT_MOODLE) with embedded
+        // {...} blocks, authored in a textarea enhanced by the CodeMirror
+        // source editor (qtype_clozemix/editor) with cloze completion.
+        $mform->removeElement('questiontext');
+        $mform->addElement('textarea', 'questiontext', get_string('questiontext', 'question'),
+                ['rows' => 12, 'class' => 'w-100']);
+        if (!empty($PAGE)) {
+            $PAGE->requires->js_call_amd('qtype_clozemix/editor', 'init', ['id_questiontext']);
+        }
+
         $this->confirm = optional_param('confirm', false, PARAM_BOOL);
 
         // Display the questions from questiontext.
-        if ($questiontext = optional_param_array('questiontext', false, PARAM_RAW)) {
+        $questiontext = optional_param_array('questiontext', false, PARAM_RAW);
+        if ($questiontext === false) {
+            // Textarea element: the submitted value is a plain string.
+            if (($rawtext = optional_param('questiontext', null, PARAM_RAW)) !== null) {
+                $questiontext = ['text' => $rawtext, 'format' => FORMAT_HTML, 'itemid' => ''];
+            }
+        }
+        if ($questiontext) {
             $this->questiondisplay = fullclone(qtype_clozemix_extract_question($questiontext));
 
         } else {
@@ -454,7 +473,16 @@ class qtype_clozemix_edit_form extends question_edit_form {
             $question = (object)((array)$question + $defaultvalues);
         }
         $question = $this->data_preprocessing_hints($question, true, true);
+        // The questiontext element is a plain textarea (see definition_inner):
+        // keep its value as the raw string with {#N} replaced by the stored
+        // blocks, rather than the editor array/draft-area URLs that
+        // question_edit_form::set_data() prepares for rich-text editors.
+        $questiontextstring = is_array($question->questiontext ?? null)
+                ? ($question->questiontext['text'] ?? '') : (string)($question->questiontext ?? '');
         parent::set_data($question);
+        if ($this->_form && $element = $this->_form->getElement('questiontext')) {
+            $element->setValue($questiontextstring);
+        }
     }
 
     public function validation($data, $files) {
