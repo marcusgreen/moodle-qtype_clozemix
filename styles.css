@@ -1,0 +1,40 @@
+.que.clozemix .feedbackspan {
+    display: block;
+    max-width: 70%;
+    background: #fff3bf;
+    padding: 0.5em;
+    margin-top: 1em;
+    box-shadow: 0.5em 0.5em 1em #000;
+}
+
+body.ie6 .que.clozemix .feedbackspan,
+body.ie7 .que.clozemix .feedbackspan,
+body.ie8 .que.clozemix .feedbackspan,
+body.ie9 .que.clozemix .feedbackspan {
+    width: 70%;
+}
+
+.que.clozemix .answer .specificfeedback {
+    display: inline;
+    padding: 0 0.7em;
+    background: #fff3bf;
+}
+
+.que.clozemix .answer .specificfeedback * {
+    display: inline;
+    background: #fff3bf;
+}
+
+.que.clozemix .answer .specificfeedback script {
+    display: none;
+}
+
+.que.clozemix .answer div.r0,
+.que.clozemix .answer div.r1 {
+    padding: 0.3em;
+}
+
+.que.clozemix table.answer {
+    margin-bottom: 0;
+    width: 100%;
+}
