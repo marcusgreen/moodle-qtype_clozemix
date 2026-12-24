@@ -1,0 +1,230 @@
+# Clozemix question type — user guide
+
+The **Clozemix** question type shows a passage of text with several
+sub-questions embedded in it. Each embedded block, written between `{` and
+`}`, is one sub-question — a short-answer, numerical or multiple-choice
+question (single or multi-response). The question's total mark is the sum of
+the sub-question marks.
+
+```
+The capital of France is {Paris | Berlin | Madrid}, and the capital of Japan is {Tokyo}.
+```
+
+There are two ways to write the embedded blocks:
+
+- the **simple syntax** (recommended) — short, readable, type auto-detected;
+- the **classic syntax** — the original Cloze syntax, still fully supported.
+
+Both can be mixed in the same question text. Blocks are numbered in order of
+appearance (`{#1}`, `{#2}`, …).
+
+---
+
+## Quick start
+
+1. In the question bank, choose **Add a new question → Clozemix**.
+2. Give the question a **name** and type the passage into **Question text**,
+   embedding blocks such as `{Paris | Berlin}` where the blanks go.
+3. Optionally add **general feedback** (shown after answering) and hints.
+4. Press **Decode and verify the question text** to check the blocks parse
+   as you intended — each sub-question is listed with its type, answers,
+   marks and feedback.
+5. **Save** the question. If a block is invalid, an error message explains
+   what to fix.
+
+> **Editing a question that is already used in a quiz:** adding, deleting,
+> reordering or re-typing sub-questions will break existing attempts. Moodle
+> warns you and asks for confirmation. When editing live questions, change
+> wording only and keep the same blocks in the same order.
+
+---
+
+## The simple syntax
+
+```
+{ [N pts:] [keywords:] answer | answer | answer }
+```
+
+Everything except the answers is optional:
+
+| Element | Meaning | Example |
+|---|---|---|
+| `N pts:` | Marks for this sub-question (integer; default 1) | `{2 pts: Paris \| Berlin}` |
+| keywords | Lowercase words that force type/layout, ending with `:` | `{vertical: A \| B}` |
+| `\|` | Separates the answers | `{Paris \| Berlin}` |
+| `=answer` | Prefix: this answer is fully correct | `{=Paris \| Berlin}` |
+| `NN%answer`, `%-NN%answer` | Prefix: partial (or negative) credit | `{%50%Paris \| =Berlin}` |
+| `answer #feedback` | Feedback shown when this answer is chosen | `{Paris #Correct!}` |
+| `*` | Catch-all answer (matches anything else) | `{sa: Paris \| *}` |
+
+### Auto-detection (no keywords needed)
+
+| What you write | Becomes | Correct answer(s) by default |
+|---|---|---|
+| One text item: `{Paris}` | Short answer | The item (1) |
+| One numeric item: `{42}`, `{42 ±0.5}` | Numerical | The item (1) |
+| Two or more text items: `{Paris \| Berlin}` | Multiple choice (drop-down) | **First item** (1), others 0 |
+| Two or more numeric items: `{42 \| 43}` | Numerical | **All items** (1) |
+| `{10:30}` | Short answer `10:30` | The item — a leading `10:` is *not* read as a mark, because marks require the word `pts` |
+
+### Keywords
+
+Keywords go after the optional mark, end with `:`, and are
+**case-insensitive** — `sa`, `SA` and `Sa` are all equivalent.
+They can be combined, e.g. `{2 pts shuffled vertical: …}`.
+
+| Keyword | Effect |
+|---|---|
+| `sa` | Force short answer (all items correct by default) |
+| `num` | Force numerical |
+| `mc` | Force multiple choice, single response (also for numeric choices) |
+| `case` | Short answer is case-sensitive |
+| `shuffled` | Shuffle the choices |
+| `dropdown` | Multiple-choice drop-down in the text (default) |
+| `vertical` | Vertical radio buttons |
+| `horizontal` | Horizontal radio buttons |
+| `checkboxes` | Multi-response (several answers can be selected) |
+
+Examples:
+
+```
+{sa: Paris | Vienna}                       short answer accepting either spelling
+{2 pts sa case: Paris}                     2 marks, case-sensitive short answer
+{shuffled vertical: A | B | C}             vertical radio buttons, shuffled
+{horizontal: A | B | C}                    horizontal radio buttons
+{2 pts checkboxes: =Apple | =Banana | Burger}
+                                           multi-response, 2 marks, Burger is a distractor
+{mc: 10 | 20 | 30}                         numeric multiple choice (classic MC, not numerical)
+```
+
+### Per-answer details
+
+- **Fractions** — prefix an answer with `=` (100%), `NN%` (e.g. `50%`),
+  `NN,NN%`, or a negative percentage (`%-25%`) to control credit per answer.
+  Answers without a prefix use the defaults from the table above.
+- **Feedback** — text after the first `#` is the feedback for that answer:
+  `{Paris #the capital}`. To include a literal `#` or `|` in an answer,
+  escape it: `\|`, `\#`, `\}`.
+- **Numerical tolerance** — write `42 ±0.5` (or `42 +-0.5`). Without a
+  tolerance the accepted error is 0.
+- **`checkboxes:` behaviour** — with no explicit fractions every item is
+  correct and shares the marks equally. As soon as you mark some answers
+  with `=`, unmarked answers score 0 (use `%` fractions to control
+  penalties for distractors).
+- Items are trimmed of surrounding spaces, and a block can span several
+  lines.
+
+### Limitations of the simple syntax
+
+- A **literal `{` inside a simple-syntax answer is not allowed** (use the
+  classic syntax for such answers).
+- Marks are **whole numbers** (`2 pts:`); decimal marks are not supported.
+- Keywords must be **known** (any letter case); unknown or conflicting keywords
+  (e.g. `vertical horizontal`, or `case` with multiple choice) produce a
+  validation error.
+
+---
+
+## The classic syntax
+
+The original Cloze block format is still supported exactly as before:
+
+```
+{mark:TYPE:answer~answer~answer}
+```
+
+- `mark` — optional integer before the first colon (e.g. `{2:MC:…}`;
+  omitted means 1 mark, an explicit `0` makes the sub-question zero-weight).
+- `TYPE` — one of the codes below (case-sensitive).
+- Answers are separated by `~`, each may carry a fraction prefix (`=`,
+  `NN%`), `#feedback`, and numerical answers may add `:tolerance`
+  (e.g. `{1:NUMERICAL:=81:0.5}`).
+- Escape literal separators in answers with `\~`, `\#`, `\}`.
+
+| Type codes | Sub-question created |
+|---|---|
+| `NUMERICAL`, `NM` | Numerical |
+| `SHORTANSWER`, `SA`, `MW` | Short answer (case-insensitive) |
+| `SHORTANSWER_C`, `SAC`, `MWC` | Short answer (case-sensitive) |
+| `MULTICHOICE`, `MC` | Multiple choice, drop-down |
+| `MULTICHOICE_V`, `MCV` / `MULTICHOICE_H`, `MCH` | Multiple choice, vertical / horizontal |
+| `MULTICHOICE_S`, `MCS` / `MULTICHOICE_VS`, `MCVS` / `MULTICHOICE_HS`, `MCHS` | As above, shuffled |
+| `MULTIRESPONSE`, `MR` (+ `_H`, `_S`, `_HS` variants `MRH`, `MRS`, `MRHS`) | Multi-response (checkboxes) |
+
+Example: `{1:MC:=Paris#Capital!~Berlin~Madrid}` is the classic equivalent of
+the simple `{Paris #Capital! | Berlin | Madrid}`.
+
+**Precedence:** a block that matches the classic syntax is always parsed as
+classic, even if it contains `|` characters. The two grammars never clash:
+classic blocks start with digits, a colon and an UPPERCASE type code, while
+simple blocks start with a mark (`2 pts:`), keywords (any case), or a plain
+answer.
+
+---
+
+## Mixing both syntaxes
+
+One question text may freely combine blocks:
+
+```
+The {1:SA:=Seine} flows through {Paris | London}, whose tower is {2 pts: the Eiffel Tower | Big Ben}.
+```
+
+Sub-questions are numbered left to right regardless of syntax.
+
+---
+
+## Validation and troubleshooting
+
+Saving (or pressing **Decode and verify**) checks every block. Common errors:
+
+| Message | Likely cause |
+|---|---|
+| “The question text must include at least one embedded answer” | No `{…}` block was recognised — check braces and keyword case |
+| “This type of question requires at least 2 choices” | A multiple-choice block has only one answer (use `sa:` for short answers) |
+| “This type of question requires at least 1 answers” | An answer is empty (e.g. `{Paris \| \| Berlin}`) |
+| “There must be at least one answer that gives a score of 100%” | No answer is fully correct — the first multiple-choice answer has an explicit `0`/`%0%` prefix, or all fractions are partial |
+| Unknown keyword “…” | A keyword prefix mixes a recognised keyword with an unrecognised word (e.g. `{case frobnicate: …}`) — fix or remove the extra word |
+| Keywords “… ” cannot be combined | Conflicting keywords (two layouts, `case` with multiple choice, `sa` with `num`, …) |
+| “The text … is not a valid embedded answer” | Empty item in a list, or a malformed block — re-check separators and escapes |
+| “Answers must be a number or *” | A `num:` (or auto-detected numeric) block contains a non-numeric answer |
+
+Text that matches **neither** syntax stays as literal text — for example a
+stray `{` with no closing `}`, or `{#1}` placeholders. Beware the converse:
+since the simple syntax accepts bare `{word}` blocks, literal curly-brace
+text in prose (such as `{1,2,3}`) will be interpreted as a sub-question the
+next time the question is saved or imported. An administrator can switch the
+simple syntax off site-wide with the `qtype_clozemix/simple_syntax` config
+setting (default on; there is no per-question switch).
+
+---
+
+## Import and export
+
+- **Moodle XML and Clozemix text-file import** accept both syntaxes; imported
+  blocks go through the same parser and validation as the edit form.
+- **Export** writes each sub-question's block back verbatim. A question
+  written with the simple syntax therefore exports as simple syntax, and
+  importing such an export **requires a site running this plugin version** —
+  on an older site (without the simple parser) those blocks would be treated
+  as literal text. Classic-syntax exports remain importable everywhere.
+
+---
+
+## Converting a classic question to the simple syntax
+
+Drop the type code, replace `~` with `|`, and keep any `=`, `NN%` and
+`#feedback` prefixes:
+
+| Classic | Simple |
+|---|---|
+| `{1:SA:=Paris}` | `{Paris}` |
+| `{1:MC:=Paris~Berlin~Madrid}` | `{Paris \| Berlin \| Madrid}` |
+| `{2:SAC:=Paris}` | `{2 pts sa case: Paris}` |
+| `{1:NM:=81:0.5}` | `{81 ±0.5}` |
+| `{1:MCVS:=A~B~C}` | `{shuffled vertical: A \| B \| C}` |
+| `{2:MR:=Apple~=Banana~Cherry}` | `{2 pts checkboxes: =Apple \| =Banana \| Cherry}` |
+| `{1:SA:%-25%Wrong#no~=Right}` | `{sa: %-25%Wrong #no \| =Right}` |
+
+Full design rationale, edge cases and implementation notes are in
+`plan_simple.md` in the plugin root.
