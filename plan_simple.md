@@ -122,7 +122,7 @@ Pain points for authors:
 ```
 simpleblock := '{' [marksegment] [keywordsegment] answerlist '}'
 marksegment := INTEGER ('pts'|'points') ':'
-keywordsegment := KEYWORD+ ':'            ; KEYWORD lowercase, order-insensitive, no duplicates
+keywordsegment := KEYWORD+ ':'            ; KEYWORD case-insensitive, order-insensitive, no duplicates
 answerlist := item ('|' item)*
 item := [fraction] text ['#feedback']
 fraction := '=' | INTEGER%                ; same value syntax as legacy, incl. negative: %-25%
@@ -155,7 +155,7 @@ Notes:
   normalized to `1/n`, no penalty for wrong selections. If any explicit fraction is
   present, the legacy normalization/penalty logic applies unchanged.
 
-### 5.4 Keywords (all lowercase, after the optional mark, before the answers)
+### 5.4 Keywords (case-insensitive, after the optional mark, before the answers)
 
 | Keyword | Effect | Valid with |
 |---|---|---|

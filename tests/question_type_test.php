@@ -890,6 +890,38 @@ final class question_type_test extends \advanced_testcase {
             'feedback' => [''],
             'tolerance' => [],
         ];
+        yield '#25 uppercase SA keyword' => [
+            'text' => '{SA: Paris | Vienna}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Paris', 'Vienna'],
+            'fractions' => [1, 1],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'usecase' => 0,
+        ];
+        yield '#26 mixed-case mark and keywords' => [
+            'text' => '{2 Pts Sa Case: Paris}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 2,
+            'answers' => ['Paris'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [],
+            'usecase' => 1,
+        ];
+        yield '#27 uppercase shuffled vertical keywords' => [
+            'text' => '{SHUFFLED VERTICAL: A | B}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'A'], ['text' => 'B']],
+            'fractions' => [1, 0],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_VERTICAL,
+            'single' => 1,
+            'shuffleanswers' => 1,
+        ];
     }
 
     /**
@@ -1000,6 +1032,8 @@ final class question_type_test extends \advanced_testcase {
         $cases = [
             // Unknown keyword mixed with a known one.
             ['x {case frobnicate: y} z', 'Unknown keyword "frobnicate"'],
+            // Keywords are case-insensitive, so this is the same error.
+            ['x {CASE FROBNICATE: y} z', 'Unknown keyword "frobnicate"'],
             // Conflicting layout keywords.
             ['x {vertical horizontal: A | B} z', 'cannot be combined'],
             // Conflicting type hints.

@@ -332,7 +332,7 @@ define(
     . '(#(' . CLOZEMIX_ANSWER_ALTERNATIVE_FEEDBACK_REGEX . '))?'
 );
 
-// Keywords accepted by the simple (author friendly) syntax, all lowercase.
+// Keywords accepted by the simple (author friendly) syntax (compared case-insensitively).
 define('CLOZEMIX_SIMPLE_KEYWORDS', ['case', 'checkboxes', 'dropdown', 'horizontal', 'mc', 'num', 'sa', 'shuffled', 'vertical']);
 
 // Parenthesis positions for CLOZEMIX_ANSWER_ALTERNATIVE_REGEX.
@@ -694,7 +694,7 @@ function qtype_clozemix_parse_legacy_block(string $block, ?stdClass &$wrapped, ?
  * Parse a block using the simple (author friendly) clozemix syntax.
  *
  * A simple block looks like "{2 pts case: Paris | Vienna}": an optional mark
- * ("N pts"), optional lowercase keywords and a list of answers separated by
+ * ("N pts"), optional keywords (case-insensitive) and a list of answers separated by
  * "|". The question type is auto-detected when no type keyword is given.
  *
  * @param string $block the candidate block, including the surrounding braces.
@@ -724,10 +724,12 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
         $content = trim(substr($content, strlen($match[0])));
     }
 
-    // Optional keywords: one or more lowercase keywords followed by ":".
+    // Optional keywords: one or more keywords followed by ":". Keywords are
+    // matched case-insensitively, so {SA: ...}, {Sa: ...} and {sa: ...} are
+    // equivalent.
     $keywords = [];
-    if (preg_match('/^([a-z]+(?:\s+[a-z]+)*)\s*:(.*)$/s', $content, $match)) {
-        $words = preg_split('/\s+/', $match[1]);
+    if (preg_match('/^([a-z]+(?:\s+[a-z]+)*)\s*:(.*)$/is', $content, $match)) {
+        $words = array_map('strtolower', preg_split('/\s+/', $match[1]));
         $known = array_intersect($words, CLOZEMIX_SIMPLE_KEYWORDS);
         if (!empty($known)) {
             // The prefix contains at least one known keyword, so it is a
