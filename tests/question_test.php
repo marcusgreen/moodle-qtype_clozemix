@@ -33,6 +33,8 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
  * @package    qtype_clozemix
  * @copyright  2011 The Open University
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \qtype_clozemix_question
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_clozemix_question::class)]
 final class question_test extends \advanced_testcase {

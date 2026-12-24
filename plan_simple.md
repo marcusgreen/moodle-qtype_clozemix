@@ -6,6 +6,13 @@
 > `qtype_clozemix_find_block_end()`, the `simple_syntax` kill-switch read (default on),
 > `parseerrors` plumbing in `qtype_clozemix_validate_question()`, and 31 new unit
 > tests. Full suite green (92 tests). Remaining steps are unchanged below.
+>
+> **Moodle 4.5+ compatibility** is in place: `version.php` requires/dependencies
+> lowered to `2024100700`; test classes carry both PHPUnit annotations
+> (`@covers`/`@dataProvider`, read by PHPUnit 9.6 on 4.5) and attributes
+> (PHPUnit 11 on 5.x); `phpunit-4.5.xml` (validated against the PHPUnit 9.6 XSD)
+> is the config to use on 4.5 (`php vendor/bin/phpunit -c phpunit-4.5.xml`).
+> Verify on a real 4.5 instance (PHP 8.1) before claiming support.
 
 ## 1. Purpose
 

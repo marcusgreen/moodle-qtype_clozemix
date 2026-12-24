@@ -36,6 +36,8 @@ require_once($CFG->dirroot . '/question/type/clozemix/questiontype.php');
  * @package    qtype_clozemix
  * @copyright  2011 The Open University
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \qtype_clozemix_renderer::subquestion
  */
 #[\PHPUnit\Framework\Attributes\CoversMethod(\qtype_clozemix_renderer::class, 'subquestion')]
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {

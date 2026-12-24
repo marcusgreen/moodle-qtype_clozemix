@@ -39,6 +39,9 @@ require_once($CFG->dirroot . '/question/type/clozemix/edit_clozemix_form.php');
  * @package   qtype_clozemix
  * @copyright 2011 The Open University
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \qtype_clozemix
+ * @covers \qtype_clozemix::get_question_options
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_clozemix::class)]
 #[\PHPUnit\Framework\Attributes\CoversMethod(\qtype_clozemix::class, 'get_question_options')]
@@ -404,6 +407,8 @@ final class question_type_test extends \advanced_testcase {
 
     /**
      * Run asserts for each cloze question.
+     *
+     * @dataProvider provider_qtype_clozemix_extract_questions
      * @param string $text
      * @param int $format
      * @param array $answers
@@ -569,6 +574,8 @@ final class question_type_test extends \advanced_testcase {
      * @param int|null $single expected multichoice single setting
      * @param int|null $shuffleanswers expected multichoice shuffleanswers setting
      * @param int|null $usecase expected shortanswer case-sensitivity setting
+     *
+     * @dataProvider provider_qtype_clozemix_extract_questions_simple
      */
     #[DataProvider('provider_qtype_clozemix_extract_questions_simple')]
     public function test_qtype_clozemix_extract_question_simple(

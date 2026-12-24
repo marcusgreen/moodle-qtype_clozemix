@@ -31,11 +31,11 @@ defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'qtype_clozemix';
 $plugin->version   = 2026122400;
 
-$plugin->requires  = 2026100200;
+$plugin->requires  = 2024100700;
 $plugin->dependencies = [
-    'qtype_multichoice' => 2026100200,
-    'qtype_numerical'   => 2026100200,
-    'qtype_shortanswer' => 2026100200,
+    'qtype_multichoice' => 2024100700,
+    'qtype_numerical'   => 2024100700,
+    'qtype_shortanswer' => 2024100700,
 ];
 
 $plugin->maturity  = MATURITY_STABLE;
