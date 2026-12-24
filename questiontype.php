@@ -332,6 +332,9 @@ define(
     . '(#(' . CLOZEMIX_ANSWER_ALTERNATIVE_FEEDBACK_REGEX . '))?'
 );
 
+// Keywords accepted by the simple (author friendly) syntax, all lowercase.
+define('CLOZEMIX_SIMPLE_KEYWORDS', ['case', 'checkboxes', 'dropdown', 'horizontal', 'mc', 'num', 'sa', 'shuffled', 'vertical']);
+
 // Parenthesis positions for CLOZEMIX_ANSWER_ALTERNATIVE_REGEX.
 define('CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_PERCENTILE_FRACTION', 2);
 define('CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FRACTION', 1);
@@ -404,6 +407,16 @@ function qtype_clozemix_initialise_multichoice_subquestion($wrapped) {
     $wrapped->incorrectfeedback['itemid'] = '';
 }
 
+/**
+ * Extract the embedded sub-questions from a clozemix question text.
+ *
+ * The text may contain blocks written with the classic syntax
+ * ("{1:MC:=A~B}") and/or with the simple syntax ("{2 pts: A | B}"); both are
+ * replaced by "{#N}" placeholders, numbered in order of appearance.
+ *
+ * @param array $text the question text as [text][format][itemid].
+ * @return stdClass the extracted question, with options->questions set.
+ */
 function qtype_clozemix_extract_question($text) {
     // Variable $text is an array [text][format][itemid].
     $question = new stdClass();
@@ -414,172 +427,569 @@ function qtype_clozemix_extract_question($text) {
     $question->generalfeedback['itemid'] = '';
 
     $question->options = new stdClass();
-    $question->options->questions = array();
+    $question->options->questions = [];
     $question->defaultmark = 0; // Will be increased for each answer norm.
 
-    for ($positionkey = 1;
-            preg_match('/'.CLOZEMIX_ANSWER_REGEX.'/s', $question->questiontext['text'], $answerregs);
-            ++$positionkey) {
-        $wrapped = new stdClass();
-        $wrapped->generalfeedback['text'] = '';
-        $wrapped->generalfeedback['format'] = FORMAT_HTML;
-        $wrapped->generalfeedback['itemid'] = '';
-        if (isset($answerregs[CLOZEMIX_ANSWER_REGEX_NORM]) && $answerregs[CLOZEMIX_ANSWER_REGEX_NORM] !== '') {
-            $wrapped->defaultmark = $answerregs[CLOZEMIX_ANSWER_REGEX_NORM];
-        } else {
-            $wrapped->defaultmark = '1';
-        }
-        if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_NUMERICAL])) {
-            $wrapped->qtype = 'numerical';
-            $wrapped->multiplier = array();
-            $wrapped->units      = array();
-            $wrapped->instructions['text'] = '';
-            $wrapped->instructions['format'] = FORMAT_HTML;
-            $wrapped->instructions['itemid'] = '';
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_SHORTANSWER])) {
-            $wrapped->qtype = 'shortanswer';
-            $wrapped->usecase = 0;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_SHORTANSWER_C])) {
-            $wrapped->qtype = 'shortanswer';
-            $wrapped->usecase = 1;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->shuffleanswers = 0;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_DROPDOWN;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_SHUFFLED])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->shuffleanswers = 1;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_DROPDOWN;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_REGULAR])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->shuffleanswers = 0;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_REGULAR_SHUFFLED])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->shuffleanswers = 1;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_HORIZONTAL])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->shuffleanswers = 0;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_HORIZONTAL_SHUFFLED])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->shuffleanswers = 1;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->single = 0;
-            $wrapped->shuffleanswers = 0;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE_HORIZONTAL])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->single = 0;
-            $wrapped->shuffleanswers = 0;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE_SHUFFLED])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->single = 0;
-            $wrapped->shuffleanswers = 1;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
-        } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE_HORIZONTAL_SHUFFLED])) {
-            qtype_clozemix_initialise_multichoice_subquestion($wrapped);
-            $wrapped->single = 0;
-            $wrapped->shuffleanswers = 1;
-            $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
-        } else {
-            throw new \moodle_exception('unknownquestiontype', 'question', '', $answerregs[2]);
+    // Errors for blocks that clearly attempt to define an answer but are
+    // invalid; qtype_clozemix_validate_question() turns them into form errors.
+    $question->parseerrors = [];
+
+    $simplesyntax = qtype_clozemix_simple_syntax_enabled();
+
+    $text = $question->questiontext['text'];
+    $positionkey = 1;
+    $offset = 0;
+    while (($openpos = strpos($text, '{', $offset)) !== false) {
+        $endpos = qtype_clozemix_find_block_end($text, $openpos);
+        if ($endpos === false) {
+            // No closing brace anywhere after this one, nothing more to parse.
+            break;
         }
 
-        // Each $wrapped simulates a $form that can be processed by the
-        // respective save_question and save_question_options methods of the
-        // wrapped questiontypes.
-        $wrapped->answer   = array();
-        $wrapped->fraction = array();
-        $wrapped->feedback = array();
-        $wrapped->questiontext['text'] = $answerregs[0];
-        $wrapped->questiontext['format'] = FORMAT_HTML;
-        $wrapped->questiontext['itemid'] = '';
-        $answerindex = 0;
-
-        $hasspecificfraction = false;
-        $remainingalts = $answerregs[CLOZEMIX_ANSWER_REGEX_ALTERNATIVES];
-        while (preg_match('/~?'.CLOZEMIX_ANSWER_ALTERNATIVE_REGEX.'/s', $remainingalts, $altregs)) {
-            if ('=' == $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FRACTION]) {
-                $wrapped->fraction["{$answerindex}"] = '1';
-            } else if ($percentile = $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_PERCENTILE_FRACTION]) {
-                // Accept either decimal place character.
-                $wrapped->fraction["{$answerindex}"] = .01 * str_replace(',', '.', $percentile);
-                $hasspecificfraction = true;
-            } else {
-                $wrapped->fraction["{$answerindex}"] = '0';
-            }
-            if (isset($altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FEEDBACK])) {
-                $feedback = html_entity_decode(
-                        $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FEEDBACK], ENT_QUOTES, 'UTF-8');
-                $feedback = str_replace('\}', '}', $feedback);
-                $wrapped->feedback["{$answerindex}"]['text'] = str_replace('\#', '#', $feedback);
-                $wrapped->feedback["{$answerindex}"]['format'] = FORMAT_HTML;
-                $wrapped->feedback["{$answerindex}"]['itemid'] = '';
-            } else {
-                $wrapped->feedback["{$answerindex}"]['text'] = '';
-                $wrapped->feedback["{$answerindex}"]['format'] = FORMAT_HTML;
-                $wrapped->feedback["{$answerindex}"]['itemid'] = '';
-
-            }
-            if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_NUMERICAL])
-                    && preg_match('~'.CLOZEMIX_NUMERICAL_ALTERNATIVE_REGEX.'~s',
-                            $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_ANSWER], $numregs)) {
-                $wrapped->answer[] = $numregs[CLOZEMIX_NUMERICAL_CORRECT_ANSWER];
-                if (array_key_exists(CLOZEMIX_NUMERICAL_ABS_ERROR_MARGIN, $numregs)) {
-                    $wrapped->tolerance["{$answerindex}"] =
-                    $numregs[CLOZEMIX_NUMERICAL_ABS_ERROR_MARGIN];
-                } else {
-                    $wrapped->tolerance["{$answerindex}"] = 0;
-                }
-            } else { // Tolerance can stay undefined for non numerical questions.
-                // Undo quoting done by the HTML editor.
-                $answer = html_entity_decode(
-                        $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_ANSWER], ENT_QUOTES, 'UTF-8');
-                $answer = str_replace('\}', '}', $answer);
-                $wrapped->answer["{$answerindex}"] = str_replace('\#', '#', $answer);
-                if ($wrapped->qtype == 'multichoice') {
-                    $wrapped->answer["{$answerindex}"] = array(
-                            'text' => $wrapped->answer["{$answerindex}"],
-                            'format' => FORMAT_HTML,
-                            'itemid' => '');
-                }
-            }
-            $tmp = explode($altregs[0], $remainingalts, 2);
-            $remainingalts = $tmp[1];
-            $answerindex++;
+        $block = substr($text, $openpos, $endpos - $openpos + 1);
+        $wrapped = null;
+        $error = null;
+        // The classic syntax is tried first so that questions written with it
+        // are parsed exactly as before, even where a block could also be read
+        // as the simple syntax.
+        $parsed = qtype_clozemix_parse_legacy_block($block, $wrapped, $error);
+        if (!$parsed && $simplesyntax) {
+            $parsed = qtype_clozemix_parse_simple_block($block, $wrapped, $error);
         }
-
-        // Fix the score for multichoice_multi questions (as positive scores should add up to 1, not have a maximum of 1).
-        if (isset($wrapped->single) && $wrapped->single == 0) {
-            $total = 0;
-            foreach ($wrapped->fraction as $idx => $fraction) {
-                if ($fraction > 0) {
-                    $total += $fraction;
-                }
+        if (!$parsed) {
+            if ($error !== null) {
+                $question->parseerrors[] = $error;
             }
-            if ($total) {
-                foreach ($wrapped->fraction as $idx => $fraction) {
-                    if ($fraction > 0) {
-                        $wrapped->fraction[$idx] = $fraction / $total;
-                    } else if (!$hasspecificfraction) {
-                        // If no specific fractions are given, set incorrect answers to each cancel out one correct answer.
-                        $wrapped->fraction[$idx] = -(1.0 / $total);
-                    }
-                }
-            }
+            // Not an answer block: keep the opening brace as literal text and
+            // continue scanning right after it (the block content may still
+            // contain answer blocks).
+            $offset = $openpos + 1;
+            continue;
         }
 
         $question->defaultmark += $wrapped->defaultmark;
         $question->options->questions[$positionkey] = clone($wrapped);
-        $question->questiontext['text'] = implode("{#$positionkey}",
-                    explode($answerregs[0], $question->questiontext['text'], 2));
+        $placeholder = '{#' . $positionkey . '}';
+        $text = substr_replace($text, $placeholder, $openpos, strlen($block));
+        $offset = $openpos + strlen($placeholder);
+        $positionkey++;
     }
+    $question->questiontext['text'] = $text;
+
     return $question;
+}
+
+/**
+ * Whether the simple (author friendly) syntax is enabled.
+ *
+ * The setting defaults to enabled. When it is turned off, only the classic
+ * syntax is parsed and the behaviour is identical to the parser that shipped
+ * before the simple syntax was introduced.
+ *
+ * @return bool
+ */
+function qtype_clozemix_simple_syntax_enabled(): bool {
+    // An unset setting is treated as enabled (get_config() returns false).
+    $setting = get_config('qtype_clozemix', 'simple_syntax');
+    if ($setting === false || $setting === null || $setting === '') {
+        return true;
+    }
+    return (int)$setting !== 0;
+}
+
+/**
+ * Find the position of the closing brace of an embedded answer block.
+ *
+ * A "}" counts as the block end unless it is escaped with a backslash, which
+ * mirrors the escaping rules of both the classic and the simple syntax.
+ *
+ * @param string $text the question text.
+ * @param int $openpos position of the opening brace.
+ * @return int|false position of the closing brace, or false when there is none.
+ */
+function qtype_clozemix_find_block_end(string $text, int $openpos) {
+    $length = strlen($text);
+    for ($i = $openpos + 1; $i < $length; $i++) {
+        if ($text[$i] === '}' && $text[$i - 1] !== '\\') {
+            return $i;
+        }
+    }
+    return false;
+}
+
+/**
+ * Parse a block using the classic (legacy) clozemix syntax.
+ *
+ * @param string $block the candidate block, including the surrounding braces.
+ * @param stdClass|null $wrapped set to the parsed sub-question data on success.
+ * @param string|null $error set to an error message when the block is invalid.
+ * @return bool true when the block is a valid classic syntax block.
+ */
+function qtype_clozemix_parse_legacy_block(string $block, ?stdClass &$wrapped, ?string &$error): bool {
+    $error = null;
+    $wrapped = null;
+
+    if (!preg_match('/\A' . CLOZEMIX_ANSWER_REGEX . '\z/s', $block, $answerregs)) {
+        return false;
+    }
+
+    $wrapped = new stdClass();
+    $wrapped->generalfeedback['text'] = '';
+    $wrapped->generalfeedback['format'] = FORMAT_HTML;
+    $wrapped->generalfeedback['itemid'] = '';
+    if (isset($answerregs[CLOZEMIX_ANSWER_REGEX_NORM]) && $answerregs[CLOZEMIX_ANSWER_REGEX_NORM] !== '') {
+        $wrapped->defaultmark = $answerregs[CLOZEMIX_ANSWER_REGEX_NORM];
+    } else {
+        $wrapped->defaultmark = '1';
+    }
+    if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_NUMERICAL])) {
+        $wrapped->qtype = 'numerical';
+        $wrapped->multiplier = array();
+        $wrapped->units      = array();
+        $wrapped->instructions['text'] = '';
+        $wrapped->instructions['format'] = FORMAT_HTML;
+        $wrapped->instructions['itemid'] = '';
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_SHORTANSWER])) {
+        $wrapped->qtype = 'shortanswer';
+        $wrapped->usecase = 0;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_SHORTANSWER_C])) {
+        $wrapped->qtype = 'shortanswer';
+        $wrapped->usecase = 1;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->shuffleanswers = 0;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_DROPDOWN;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_SHUFFLED])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->shuffleanswers = 1;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_DROPDOWN;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_REGULAR])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->shuffleanswers = 0;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_REGULAR_SHUFFLED])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->shuffleanswers = 1;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_HORIZONTAL])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->shuffleanswers = 0;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTICHOICE_HORIZONTAL_SHUFFLED])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->shuffleanswers = 1;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->single = 0;
+        $wrapped->shuffleanswers = 0;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE_HORIZONTAL])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->single = 0;
+        $wrapped->shuffleanswers = 0;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE_SHUFFLED])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->single = 0;
+        $wrapped->shuffleanswers = 1;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
+    } else if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_MULTIRESPONSE_HORIZONTAL_SHUFFLED])) {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->single = 0;
+        $wrapped->shuffleanswers = 1;
+        $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
+    } else {
+        throw new \moodle_exception('unknownquestiontype', 'question', '', $answerregs[2]);
+    }
+
+    // Each $wrapped simulates a $form that can be processed by the
+    // respective save_question and save_question_options methods of the
+    // wrapped questiontypes.
+    $wrapped->answer   = array();
+    $wrapped->fraction = array();
+    $wrapped->feedback = array();
+    $wrapped->questiontext['text'] = $answerregs[0];
+    $wrapped->questiontext['format'] = FORMAT_HTML;
+    $wrapped->questiontext['itemid'] = '';
+    $answerindex = 0;
+
+    $hasspecificfraction = false;
+    $remainingalts = $answerregs[CLOZEMIX_ANSWER_REGEX_ALTERNATIVES];
+    while (preg_match('/~?'.CLOZEMIX_ANSWER_ALTERNATIVE_REGEX.'/s', $remainingalts, $altregs)) {
+        if ('=' == $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FRACTION]) {
+            $wrapped->fraction["{$answerindex}"] = '1';
+        } else if ($percentile = $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_PERCENTILE_FRACTION]) {
+            // Accept either decimal place character.
+            $wrapped->fraction["{$answerindex}"] = .01 * str_replace(',', '.', $percentile);
+            $hasspecificfraction = true;
+        } else {
+            $wrapped->fraction["{$answerindex}"] = '0';
+        }
+        if (isset($altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FEEDBACK])) {
+            $feedback = html_entity_decode(
+                    $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_FEEDBACK], ENT_QUOTES, 'UTF-8');
+            $feedback = str_replace('\}', '}', $feedback);
+            $wrapped->feedback["{$answerindex}"]['text'] = str_replace('\#', '#', $feedback);
+            $wrapped->feedback["{$answerindex}"]['format'] = FORMAT_HTML;
+            $wrapped->feedback["{$answerindex}"]['itemid'] = '';
+        } else {
+            $wrapped->feedback["{$answerindex}"]['text'] = '';
+            $wrapped->feedback["{$answerindex}"]['format'] = FORMAT_HTML;
+            $wrapped->feedback["{$answerindex}"]['itemid'] = '';
+
+        }
+        if (!empty($answerregs[CLOZEMIX_ANSWER_REGEX_ANSWER_TYPE_NUMERICAL])
+                && preg_match('~'.CLOZEMIX_NUMERICAL_ALTERNATIVE_REGEX.'~s',
+                        $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_ANSWER], $numregs)) {
+            $wrapped->answer[] = $numregs[CLOZEMIX_NUMERICAL_CORRECT_ANSWER];
+            if (array_key_exists(CLOZEMIX_NUMERICAL_ABS_ERROR_MARGIN, $numregs)) {
+                $wrapped->tolerance["{$answerindex}"] =
+                $numregs[CLOZEMIX_NUMERICAL_ABS_ERROR_MARGIN];
+            } else {
+                $wrapped->tolerance["{$answerindex}"] = 0;
+            }
+        } else { // Tolerance can stay undefined for non numerical questions.
+            // Undo quoting done by the HTML editor.
+            $answer = html_entity_decode(
+                    $altregs[CLOZEMIX_ANSWER_ALTERNATIVE_REGEX_ANSWER], ENT_QUOTES, 'UTF-8');
+            $answer = str_replace('\}', '}', $answer);
+            $wrapped->answer["{$answerindex}"] = str_replace('\#', '#', $answer);
+            if ($wrapped->qtype == 'multichoice') {
+                $wrapped->answer["{$answerindex}"] = array(
+                        'text' => $wrapped->answer["{$answerindex}"],
+                        'format' => FORMAT_HTML,
+                        'itemid' => '');
+            }
+        }
+        $tmp = explode($altregs[0], $remainingalts, 2);
+        $remainingalts = $tmp[1];
+        $answerindex++;
+    }
+
+    // Fix the score for multichoice_multi questions (as positive scores should add up to 1, not have a maximum of 1).
+    if (isset($wrapped->single) && $wrapped->single == 0) {
+        $total = 0;
+        foreach ($wrapped->fraction as $idx => $fraction) {
+            if ($fraction > 0) {
+                $total += $fraction;
+            }
+        }
+        if ($total) {
+            foreach ($wrapped->fraction as $idx => $fraction) {
+                if ($fraction > 0) {
+                    $wrapped->fraction[$idx] = $fraction / $total;
+                } else if (!$hasspecificfraction) {
+                    // If no specific fractions are given, set incorrect answers to each cancel out one correct answer.
+                    $wrapped->fraction[$idx] = -(1.0 / $total);
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Parse a block using the simple (author friendly) clozemix syntax.
+ *
+ * A simple block looks like "{2 pts case: Paris | Vienna}": an optional mark
+ * ("N pts"), optional lowercase keywords and a list of answers separated by
+ * "|". The question type is auto-detected when no type keyword is given.
+ *
+ * @param string $block the candidate block, including the surrounding braces.
+ * @param stdClass|null $wrapped set to the parsed sub-question data on success.
+ * @param string|null $error set to an error message when the block is invalid.
+ * @return bool true when the block is a valid simple syntax block.
+ */
+function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?string &$error): bool {
+    $error = null;
+    $wrapped = null;
+
+    $content = trim(substr($block, 1, strlen($block) - 2));
+    // A "{" inside a simple-syntax answer is not allowed. This keeps the
+    // hybrid scanner unambiguous: blocks containing "{" are reserved for the
+    // classic syntax.
+    if ($content === '' || strpos($content, '{') !== false) {
+        return false;
+    }
+
+    // Optional mark: "N pts" or "N points" (optionally followed by ":") at the
+    // very start of the block. The word is required so that answers that start
+    // with digits and a colon (for instance a time like "10:30") are never
+    // misread as marks.
+    $defaultmark = 1;
+    if (preg_match('/^(\d+)\s+(?:pts|points)(?:\s*:\s*)?/i', $content, $match)) {
+        $defaultmark = (int)$match[1];
+        $content = trim(substr($content, strlen($match[0])));
+    }
+
+    // Optional keywords: one or more lowercase keywords followed by ":".
+    $keywords = [];
+    if (preg_match('/^([a-z]+(?:\s+[a-z]+)*)\s*:(.*)$/s', $content, $match)) {
+        $words = preg_split('/\s+/', $match[1]);
+        $known = array_intersect($words, CLOZEMIX_SIMPLE_KEYWORDS);
+        if (!empty($known)) {
+            // The prefix contains at least one known keyword, so it is a
+            // keyword attempt; unknown words are a syntax error (silently
+            // treating it as a plain answer would change the question).
+            $unknown = array_diff($words, CLOZEMIX_SIMPLE_KEYWORDS);
+            if (!empty($unknown)) {
+                $error = get_string('simpleunknownkeyword', 'qtype_clozemix', reset($unknown));
+                return false;
+            }
+            if (count(array_unique($words)) !== count($words)) {
+                $error = get_string('simpleconflictingkeywords', 'qtype_clozemix', implode(', ', $words));
+                return false;
+            }
+            $keywords = $words;
+            $content = trim($match[2]);
+        }
+    }
+    if ($content === '') {
+        $error = get_string('simplebadblock', 'qtype_clozemix', $block);
+        return false;
+    }
+
+    // Split the answers on unescaped "|".
+    $items = preg_split('/(?<!\\\\)\|/', $content);
+    foreach ($items as $item) {
+        if (trim($item) === '') {
+            if (count($items) > 1) {
+                // A list of answers was clearly intended but one of them is empty.
+                $error = get_string('simplebadblock', 'qtype_clozemix', $block);
+                return false;
+            }
+            // A single empty item (for example a literal "{ }" in the text) is
+            // not an answer block.
+            return false;
+        }
+    }
+
+    $answers = [];
+    $fractions = [];
+    $fractionexplicit = [];
+    $feedbacks = [];
+    $hasspecificfraction = false;
+    foreach ($items as $item) {
+        $item = trim($item);
+        // Optional fraction prefix, same value syntax as the classic syntax.
+        $fraction = 0;
+        $explicit = false;
+        if (preg_match('/^(=|%(-?[0-9]+(?:[.,][0-9]*)?)%)(.*)$/s', $item, $match)) {
+            if ($match[1] === '=') {
+                $fraction = 1;
+            } else {
+                // Accept either decimal place character.
+                $fraction = .01 * str_replace(',', '.', $match[2]);
+                $hasspecificfraction = true;
+            }
+            $explicit = true;
+            $item = $match[3];
+        }
+        // Optional feedback: starts at the first "#" that is neither escaped
+        // ("\#") nor part of an HTML entity ("&#...").
+        $parts = preg_split('/(?<!\\\\)(?<!&)#/', $item, 2);
+        $answerraw = $parts[0];
+        $feedbackraw = isset($parts[1]) ? $parts[1] : '';
+        // Undo quoting done by the HTML editor, then unescape.
+        $answer = html_entity_decode($answerraw, ENT_QUOTES, 'UTF-8');
+        $answer = str_replace(['\|', '\#', '\}'], ['|', '#', '}'], trim($answer));
+        $feedback = html_entity_decode($feedbackraw, ENT_QUOTES, 'UTF-8');
+        $feedback = str_replace(['\|', '\#', '\}'], ['|', '#', '}'], trim($feedback));
+        if ($answer === '') {
+            if (count($items) === 1 && $parts[0] === '') {
+                // Only feedback, no answer: most likely literal text such as a
+                // "{#1}" placeholder, not an answer block.
+                return false;
+            }
+            $error = get_string('simplebadblock', 'qtype_clozemix', $block);
+            return false;
+        }
+        $answers[] = $answer;
+        $fractions[] = $fraction;
+        $fractionexplicit[] = $explicit;
+        $feedbacks[] = $feedback;
+    }
+
+    // Determine the question type, auto-detecting it when no type keyword is
+    // given.
+    $nums = [];
+    $numcount = 0;
+    foreach ($answers as $answer) {
+        $num = qtype_clozemix_simple_parse_number($answer);
+        $nums[] = $num;
+        if ($num !== null) {
+            $numcount++;
+        }
+    }
+    $allnumeric = ($numcount === count($answers));
+    $haskeyword = static function (string $keyword) use ($keywords): bool {
+        return in_array($keyword, $keywords, true);
+    };
+
+    if ($haskeyword('num')) {
+        $qtype = 'numerical';
+    } else if ($haskeyword('sa')) {
+        $qtype = 'shortanswer';
+    } else if ($haskeyword('mc') || $haskeyword('checkboxes')) {
+        $qtype = 'multichoice';
+    } else if ($allnumeric) {
+        $qtype = 'numerical';
+    } else if (count($answers) > 1) {
+        $qtype = 'multichoice';
+    } else {
+        $qtype = 'shortanswer';
+    }
+
+    // Validate the keywords against the resulting question type.
+    $layoutcount = count(array_intersect($keywords, ['dropdown', 'vertical', 'horizontal']));
+    $typehints = array_intersect($keywords, ['sa', 'num', 'mc']);
+    $conflict = null;
+    if (count($typehints) > 1) {
+        $conflict = implode(', ', $typehints);
+    } else if ($layoutcount > 1) {
+        $conflict = implode(', ', array_intersect($keywords, ['dropdown', 'vertical', 'horizontal']));
+    } else if ($haskeyword('mc') && $haskeyword('checkboxes')) {
+        $conflict = 'mc, checkboxes';
+    } else if ($haskeyword('case') && $qtype !== 'shortanswer') {
+        $conflict = 'case';
+    } else if (($haskeyword('shuffled') || $layoutcount > 0 || $haskeyword('checkboxes')) && $qtype !== 'multichoice') {
+        $conflict = implode(', ', array_intersect($keywords, ['shuffled', 'dropdown', 'vertical', 'horizontal', 'checkboxes']));
+    }
+    if ($conflict !== null) {
+        $error = get_string('simpleconflictingkeywords', 'qtype_clozemix', $conflict);
+        return false;
+    }
+
+    $wrapped = new stdClass();
+    $wrapped->generalfeedback['text'] = '';
+    $wrapped->generalfeedback['format'] = FORMAT_HTML;
+    $wrapped->generalfeedback['itemid'] = '';
+    $wrapped->defaultmark = $defaultmark;
+
+    if ($qtype === 'numerical') {
+        $wrapped->qtype = 'numerical';
+        $wrapped->multiplier = [];
+        $wrapped->units      = [];
+        $wrapped->instructions['text'] = '';
+        $wrapped->instructions['format'] = FORMAT_HTML;
+        $wrapped->instructions['itemid'] = '';
+    } else if ($qtype === 'shortanswer') {
+        $wrapped->qtype = 'shortanswer';
+        $wrapped->usecase = $haskeyword('case') ? 1 : 0;
+    } else {
+        qtype_clozemix_initialise_multichoice_subquestion($wrapped);
+        $wrapped->single = $haskeyword('checkboxes') ? 0 : 1;
+        $wrapped->shuffleanswers = $haskeyword('shuffled') ? 1 : 0;
+        if ($haskeyword('horizontal')) {
+            $wrapped->layout = qtype_multichoice_base::LAYOUT_HORIZONTAL;
+        } else if ($haskeyword('vertical') || $wrapped->single == 0) {
+            $wrapped->layout = qtype_multichoice_base::LAYOUT_VERTICAL;
+        } else {
+            $wrapped->layout = qtype_multichoice_base::LAYOUT_DROPDOWN;
+        }
+    }
+
+    // Each $wrapped simulates a $form that can be processed by the
+    // respective save_question and save_question_options methods of the
+    // wrapped questiontypes.
+    $wrapped->answer   = [];
+    $wrapped->fraction = [];
+    $wrapped->feedback = [];
+    // Store the author's block verbatim, as the classic syntax does.
+    $wrapped->questiontext['text'] = $block;
+    $wrapped->questiontext['format'] = FORMAT_HTML;
+    $wrapped->questiontext['itemid'] = '';
+
+    $anyexplicit = (bool)array_sum($fractionexplicit);
+    foreach ($answers as $i => $answer) {
+        if ($qtype === 'multichoice' && $wrapped->single == 1) {
+            // The first choice is correct by default.
+            $default = ($i == 0) ? 1 : 0;
+        } else if ($qtype === 'multichoice') {
+            // Multi-response: everything is correct when no explicit fractions
+            // are given, otherwise unmarked answers are worth nothing.
+            $default = $anyexplicit ? 0 : 1;
+        } else if ($answer === '*') {
+            // The catch-all is worth nothing by default.
+            $default = 0;
+        } else {
+            $default = 1;
+        }
+        $wrapped->fraction[$i] = $fractionexplicit[$i] ? $fractions[$i] : $default;
+        $wrapped->feedback[$i]['text'] = $feedbacks[$i];
+        $wrapped->feedback[$i]['format'] = FORMAT_HTML;
+        $wrapped->feedback[$i]['itemid'] = '';
+        if ($qtype === 'numerical') {
+            if ($nums[$i] !== null) {
+                [$num, $tolerance] = $nums[$i];
+                $wrapped->answer[] = $num;
+                $wrapped->tolerance[$i] = $tolerance;
+            } else {
+                // Not a number; qtype_clozemix_validate_question() reports it.
+                $wrapped->answer[] = $answer;
+                $wrapped->tolerance[$i] = 0;
+            }
+        } else if ($qtype === 'multichoice') {
+            $wrapped->answer[$i] = [
+                    'text' => $answer,
+                    'format' => FORMAT_HTML,
+                    'itemid' => ''];
+        } else {
+            $wrapped->answer[$i] = $answer;
+        }
+    }
+
+    // Fix the score for multichoice_multi questions (as positive scores should
+    // add up to 1, not have a maximum of 1).
+    if (isset($wrapped->single) && $wrapped->single == 0) {
+        $total = 0;
+        foreach ($wrapped->fraction as $idx => $fraction) {
+            if ($fraction > 0) {
+                $total += $fraction;
+            }
+        }
+        if ($total) {
+            foreach ($wrapped->fraction as $idx => $fraction) {
+                if ($fraction > 0) {
+                    $wrapped->fraction[$idx] = $fraction / $total;
+                } else if (!$hasspecificfraction) {
+                    // If no specific fractions are given, set incorrect answers
+                    // to each cancel out one correct answer.
+                    $wrapped->fraction[$idx] = -(1.0 / $total);
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+/**
+ * Try to interpret an answer of the simple syntax as a numerical answer.
+ *
+ * A numerical answer is a number, optionally followed by a tolerance written
+ * as "±n" (or the ASCII form "+-n"). The catch-all "*" is accepted as well.
+ *
+ * @param string $answer the answer text.
+ * @return array|null array of [number, tolerance] or null when not numerical.
+ */
+function qtype_clozemix_simple_parse_number(string $answer) {
+    if ($answer === '*') {
+        return ['*', 0];
+    }
+    $tolerance = 0;
+    if (preg_match('/^(.+)\s+(?:[±]|\+-)\s*([0-9]+(?:[.,][0-9]*)?)$/su', $answer, $match)) {
+        $core = $match[1];
+        $tolerance = (float)str_replace(',', '.', $match[2]);
+    } else {
+        $core = $answer;
+    }
+    if (preg_match('/^' . CLOZEMIX_NUMBER_REGEX . '$/', $core)) {
+        return [$core, $tolerance];
+    }
+    return null;
 }
 
 /**
@@ -639,6 +1049,16 @@ function qtype_clozemix_validate_question(stdClass $question): array {
             }
         } else {
             $errors['questiontext'] = get_string('questionsmissing', 'qtype_clozemix');
+        }
+    }
+    // Surface the errors collected by the parser for blocks that clearly try
+    // to define an answer but are invalid.
+    if (!empty($question->parseerrors)) {
+        $parseerror = implode(' ', $question->parseerrors);
+        if (isset($errors['questiontext'])) {
+            $errors['questiontext'] .= ' ' . $parseerror;
+        } else {
+            $errors['questiontext'] = $parseerror;
         }
     }
     return $errors;

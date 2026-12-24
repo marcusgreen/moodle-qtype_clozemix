@@ -556,6 +556,519 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
+     * Run asserts for each cloze question written with the simple syntax.
+     *
+     * @param string $text the block text
+     * @param string $qtype expected sub-question type
+     * @param int $defaultmark expected defaultmark
+     * @param array $answers expected answers (strings, or arrays with a text key for multichoice)
+     * @param array $fractions expected fractions
+     * @param array $feedback expected feedback texts
+     * @param array $tolerance expected tolerances
+     * @param int|null $layout expected multichoice layout
+     * @param int|null $single expected multichoice single setting
+     * @param int|null $shuffleanswers expected multichoice shuffleanswers setting
+     * @param int|null $usecase expected shortanswer case-sensitivity setting
+     */
+    #[DataProvider('provider_qtype_clozemix_extract_questions_simple')]
+    public function test_qtype_clozemix_extract_question_simple(
+        string $text,
+        string $qtype,
+        int $defaultmark,
+        array $answers,
+        array $fractions,
+        array $feedback,
+        array $tolerance = [],
+        ?int $layout = null,
+        ?int $single = null,
+        ?int $shuffleanswers = null,
+        ?int $usecase = null
+    ): void {
+        $textskeleton = 'Test sentence for cloze question #no #cloze in a question.';
+        $questiontext = [
+            'format' => (int)FORMAT_MOODLE,
+            'id' => '',
+            'text' => str_replace('#cloze', $text, $textskeleton),
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $this->assertEmpty($q->parseerrors);
+        $sub = reset($q->options->questions);
+        $this->assertSame($qtype, $sub->qtype);
+        $this->assertEquals($defaultmark, $sub->defaultmark);
+        $this->assertCount(count($answers), $sub->answer);
+        foreach ($sub->answer as $k => $answer) {
+            if (is_array($answer)) {
+                $this->assertSame($answers[$k]['text'], $answer['text']);
+            } else {
+                $this->assertEquals($answers[$k], $answer);
+            }
+            $this->assertEquals($fractions[$k], $sub->fraction[$k]);
+        }
+        foreach ($sub->feedback as $k => $feedbackitem) {
+            $this->assertSame($feedback[$k], $feedbackitem['text']);
+        }
+        if (!empty($tolerance)) {
+            foreach ($tolerance as $k => $toleranceitem) {
+                $this->assertEquals($toleranceitem, $sub->tolerance[$k]);
+            }
+        }
+        if ($layout !== null) {
+            $this->assertSame($layout, $sub->layout);
+        }
+        if ($single !== null) {
+            $this->assertEquals($single, $sub->single);
+        }
+        if ($shuffleanswers !== null) {
+            $this->assertEquals($shuffleanswers, $sub->shuffleanswers);
+        }
+        if ($usecase !== null) {
+            $this->assertEquals($usecase, $sub->usecase);
+        }
+        // The parent question text contains the placeholder, the sub-question keeps the block verbatim.
+        $this->assertStringContainsString('{#1}', $q->questiontext['text']);
+        $this->assertSame($text, $sub->questiontext['text']);
+    }
+
+    /**
+     * Test data for various cloze questions written with the simple syntax.
+     * @return \Generator
+     */
+    public static function provider_qtype_clozemix_extract_questions_simple(): \Generator {
+        yield '#1 single shortanswer' => [
+            'text' => '{Paris}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Paris'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [],
+            'usecase' => 0,
+        ];
+        yield '#2 single numerical' => [
+            'text' => '{42}',
+            'qtype' => 'numerical',
+            'defaultmark' => 1,
+            'answers' => ['42'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [0],
+        ];
+        yield '#3 numerical with ± tolerance' => [
+            'text' => '{42 ±0.5}',
+            'qtype' => 'numerical',
+            'defaultmark' => 1,
+            'answers' => ['42'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [0.5],
+        ];
+        yield '#4 numerical with +- tolerance' => [
+            'text' => '{42 +-0.5}',
+            'qtype' => 'numerical',
+            'defaultmark' => 1,
+            'answers' => ['42'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [0.5],
+        ];
+        yield '#5 multichoice dropdown, first correct' => [
+            'text' => '{Paris | Berlin | Madrid}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'Paris'], ['text' => 'Berlin'], ['text' => 'Madrid']],
+            'fractions' => [1, 0, 0],
+            'feedback' => ['', '', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_DROPDOWN,
+            'single' => 1,
+            'shuffleanswers' => 0,
+        ];
+        yield '#6 with mark' => [
+            'text' => '{2 pts: Paris | Berlin}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 2,
+            'answers' => [['text' => 'Paris'], ['text' => 'Berlin']],
+            'fractions' => [1, 0],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_DROPDOWN,
+            'single' => 1,
+            'shuffleanswers' => 0,
+        ];
+        yield '#7 points synonym without colon' => [
+            'text' => '{3 points Paris | Berlin}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 3,
+            'answers' => [['text' => 'Paris'], ['text' => 'Berlin']],
+            'fractions' => [1, 0],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_DROPDOWN,
+            'single' => 1,
+            'shuffleanswers' => 0,
+        ];
+        yield '#8 sa keyword, all answers correct' => [
+            'text' => '{sa: Paris | Vienna}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Paris', 'Vienna'],
+            'fractions' => [1, 1],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'usecase' => 0,
+        ];
+        yield '#9 case sensitive' => [
+            'text' => '{case: Paris}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Paris'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [],
+            'usecase' => 1,
+        ];
+        yield '#10 mark and case' => [
+            'text' => '{2 pts sa case: Paris | berlin}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 2,
+            'answers' => ['Paris', 'berlin'],
+            'fractions' => [1, 1],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'usecase' => 1,
+        ];
+        yield '#11 shuffled vertical multichoice' => [
+            'text' => '{shuffled vertical: A | B | C}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'A'], ['text' => 'B'], ['text' => 'C']],
+            'fractions' => [1, 0, 0],
+            'feedback' => ['', '', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_VERTICAL,
+            'single' => 1,
+            'shuffleanswers' => 1,
+        ];
+        yield '#12 horizontal multichoice' => [
+            'text' => '{horizontal: A | B | C}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'A'], ['text' => 'B'], ['text' => 'C']],
+            'fractions' => [1, 0, 0],
+            'feedback' => ['', '', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_HORIZONTAL,
+            'single' => 1,
+            'shuffleanswers' => 0,
+        ];
+        yield '#13 multiresponse, all correct by default' => [
+            'text' => '{2 pts checkboxes: Apple | Banana | Cherry}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 2,
+            'answers' => [['text' => 'Apple'], ['text' => 'Banana'], ['text' => 'Cherry']],
+            'fractions' => [1 / 3, 1 / 3, 1 / 3],
+            'feedback' => ['', '', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_VERTICAL,
+            'single' => 0,
+            'shuffleanswers' => 0,
+        ];
+        yield '#14 multiresponse with explicit fractions' => [
+            'text' => '{checkboxes: =Apple | Banana}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'Apple'], ['text' => 'Banana']],
+            'fractions' => [1, -1],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_VERTICAL,
+            'single' => 0,
+            'shuffleanswers' => 0,
+        ];
+        yield '#15 multiresponse with explicit percentages' => [
+            'text' => '{checkboxes: %50%Apple | %50%Banana | Cherry}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'Apple'], ['text' => 'Banana'], ['text' => 'Cherry']],
+            'fractions' => [0.5, 0.5, 0],
+            'feedback' => ['', '', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_VERTICAL,
+            'single' => 0,
+            'shuffleanswers' => 0,
+        ];
+        yield '#16 time answer stays a shortanswer' => [
+            'text' => '{10:30}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['10:30'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [],
+            'usecase' => 0,
+        ];
+        yield '#17 feedback' => [
+            'text' => '{Paris #the capital}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Paris'],
+            'fractions' => [1],
+            'feedback' => ['the capital'],
+            'tolerance' => [],
+        ];
+        yield '#18 partial credit with sa keyword' => [
+            'text' => '{sa: %-25%Wrong #no | =Right}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Wrong', 'Right'],
+            'fractions' => [-0.25, 1],
+            'feedback' => ['no', ''],
+            'tolerance' => [],
+        ];
+        yield '#19 escaped pipe' => [
+            'text' => '{rock\|roll | plain}',
+            'qtype' => 'multichoice',
+            'defaultmark' => 1,
+            'answers' => [['text' => 'rock|roll'], ['text' => 'plain']],
+            'fractions' => [1, 0],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+            'layout' => qtype_multichoice_base::LAYOUT_DROPDOWN,
+            'single' => 1,
+            'shuffleanswers' => 0,
+        ];
+        yield '#20 escaped hash' => [
+            'text' => '{A\#B}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['A#B'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [],
+        ];
+        yield '#21 wildcard catch-all with sa keyword' => [
+            'text' => '{sa: Paris | *}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['Paris', '*'],
+            'fractions' => [1, 0],
+            'feedback' => ['', ''],
+            'tolerance' => [],
+        ];
+        yield '#22 numerical with two correct answers' => [
+            'text' => '{42 | 43}',
+            'qtype' => 'numerical',
+            'defaultmark' => 1,
+            'answers' => ['42', '43'],
+            'fractions' => [1, 1],
+            'feedback' => ['', ''],
+            'tolerance' => [0, 0],
+        ];
+        yield '#23 num keyword' => [
+            'text' => '{num: 1.5}',
+            'qtype' => 'numerical',
+            'defaultmark' => 1,
+            'answers' => ['1.5'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [0],
+        ];
+        yield '#24 html entity in answer' => [
+            'text' => '{C&#35;}',
+            'qtype' => 'shortanswer',
+            'defaultmark' => 1,
+            'answers' => ['C#'],
+            'fractions' => [1],
+            'feedback' => [''],
+            'tolerance' => [],
+        ];
+    }
+
+    /**
+     * A block written with the classic syntax is parsed as such, even when its
+     * answers contain characters of the simple syntax.
+     */
+    public function test_classic_syntax_precedence(): void {
+        $questiontext = [
+            'format' => (int)FORMAT_MOODLE,
+            'id' => '',
+            'text' => 'X {1:MC:Paris|Berlin} Y',
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $sub = reset($q->options->questions);
+        $this->assertSame('multichoice', $sub->qtype);
+        $this->assertCount(1, $sub->answer);
+        $this->assertSame('Paris|Berlin', $sub->answer[0]['text']);
+    }
+
+    /**
+     * Both syntaxes may be mixed in a single question text; sub-questions are
+     * numbered in order of appearance.
+     */
+    public function test_mixed_syntax(): void {
+        $questiontext = [
+            'format' => (int)FORMAT_MOODLE,
+            'id' => '',
+            'text' => 'A {1:SA:=Apple} B {2 pts: Rome | Athens | Cairo} C {42} D',
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(3, $q->options->questions);
+        $this->assertSame('A {#1} B {#2} C {#3} D', $q->questiontext['text']);
+        $this->assertSame('shortanswer', $q->options->questions[1]->qtype);
+        $this->assertSame('multichoice', $q->options->questions[2]->qtype);
+        $this->assertEquals(2, $q->options->questions[2]->defaultmark);
+        $this->assertSame('numerical', $q->options->questions[3]->qtype);
+        $this->assertEquals(4, $q->defaultmark);
+    }
+
+    /**
+     * Stray braces keep their legacy behaviour.
+     */
+    public function test_stray_braces(): void {
+        // A stray "{" before a classic block: the block inside is still found.
+        $questiontext = [
+            'format' => (int)FORMAT_MOODLE,
+            'id' => '',
+            'text' => '{stray {1:SA:x}',
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $this->assertSame('shortanswer', $q->options->questions[1]->qtype);
+        $this->assertSame('{stray {#1}', $q->questiontext['text']);
+
+        // A closing brace right after a classic block stays literal.
+        $questiontext['text'] = 'a {1:SA:a}b} c';
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $this->assertSame('a {#1}b} c', $q->questiontext['text']);
+
+        // A literal placeholder in the text is not treated as an answer.
+        $questiontext['text'] = 'a {#1} b';
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(0, $q->options->questions);
+        $this->assertEmpty($q->parseerrors);
+        $this->assertSame('a {#1} b', $q->questiontext['text']);
+
+        // An unclosed "{" does not hide a classic block that follows.
+        $questiontext['text'] = 'a { b {1:SA:x}';
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $this->assertSame('a { b {#1}', $q->questiontext['text']);
+    }
+
+    /**
+     * The simple syntax is switched off with the plugin setting.
+     */
+    public function test_simple_syntax_setting_off(): void {
+        $this->resetAfterTest();
+        set_config('simple_syntax', 0, 'qtype_clozemix');
+
+        $questiontext = [
+            'format' => (int)FORMAT_MOODLE,
+            'id' => '',
+            'text' => 'The capital is {Paris | Berlin}.',
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(0, $q->options->questions);
+        $this->assertSame('The capital is {Paris | Berlin}.', $q->questiontext['text']);
+
+        // The classic syntax still works.
+        $questiontext['text'] = 'The capital is {1:MC:=Paris~Berlin}.';
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+
+        set_config('simple_syntax', 1, 'qtype_clozemix');
+
+        $questiontext['text'] = 'The capital is {Paris | Berlin}.';
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+    }
+
+    /**
+     * Invalid simple syntax blocks are reported as validation errors.
+     */
+    public function test_simple_syntax_errors(): void {
+        $cases = [
+            // Unknown keyword mixed with a known one.
+            ['x {case frobnicate: y} z', 'Unknown keyword "frobnicate"'],
+            // Conflicting layout keywords.
+            ['x {vertical horizontal: A | B} z', 'cannot be combined'],
+            // Conflicting type hints.
+            ['x {sa num: 42} z', 'cannot be combined'],
+            // Case keyword with a multichoice.
+            ['x {case mc: A | B} z', 'cannot be combined'],
+            // Empty item in a list of answers.
+            ['x {Paris || Berlin} z', 'not a valid embedded answer'],
+        ];
+        foreach ($cases as $case) {
+            $questiontext = [
+                'format' => (int)FORMAT_MOODLE,
+                'id' => '',
+                'text' => $case[0],
+            ];
+            $q = qtype_clozemix_extract_question($questiontext);
+            $errors = qtype_clozemix_validate_question($q);
+            $this->assertStringContainsString($case[1], $errors['questiontext'], $case[0]);
+        }
+    }
+
+    /**
+     * Forcing the numerical type with non-numeric answers is a validation error.
+     */
+    public function test_simple_num_keyword_non_numeric(): void {
+        $questiontext = [
+            'format' => (int)FORMAT_MOODLE,
+            'id' => '',
+            'text' => 'x {num: hello} z',
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $sub = reset($q->options->questions);
+        $this->assertSame('numerical', $sub->qtype);
+        $errors = qtype_clozemix_validate_question($q);
+        $this->assertArrayHasKey('sub_1_answer[0]', $errors);
+    }
+
+    /**
+     * Saving a question written with the simple syntax and loading it back.
+     */
+    public function test_save_and_load_simple_syntax_question(): void {
+        $this->resetAfterTest();
+
+        $syscontext = \context_system::instance();
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category(['contextid' => $syscontext->id]);
+
+        $fromform = test_question_maker::get_question_form_data('clozemix', 'twosubq');
+        $fromform->category = $category->id . ',' . $syscontext->id;
+        $fromform->questiontext = [
+            'text' => 'The {2 pts: Paris | Vienna | Berlin} and {42 ±0.5} went to sea.',
+            'format' => FORMAT_HTML,
+        ];
+
+        $question = new \stdClass();
+        $question->category = $category->id;
+        $question->qtype = 'clozemix';
+        $question->createdby = 0;
+
+        $question = $this->qtype->save_question($question, $fromform);
+        $this->assertNotEmpty($question->id);
+
+        $questiondata = question_bank::load_question_data($question->id);
+        $this->assertCount(2, $questiondata->options->questions);
+        $sub1 = $questiondata->options->questions[1];
+        $sub2 = $questiondata->options->questions[2];
+        $this->assertSame('multichoice', $sub1->qtype);
+        $this->assertEquals(2, $sub1->defaultmark);
+        // The sub-question keeps the author's block verbatim.
+        $this->assertSame('{2 pts: Paris | Vienna | Berlin}', $sub1->questiontext);
+        $this->assertSame('numerical', $sub2->qtype);
+        $this->assertEquals(3, $questiondata->defaultmark);
+    }
+
+    /**
      * Test get_question_options.
      */
     public function test_get_question_options(): void {
