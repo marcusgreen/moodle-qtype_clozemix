@@ -25,11 +25,9 @@ appearance (`{#1}`, `{#2}`, …).
 1. In the question bank, choose **Add a new question → Clozemix**.
 2. Give the question a **name** and type the passage into **Question text**,
    embedding blocks such as `{Paris | Berlin}` where the blanks go. The
-   question-text field is a source editor: typing `{` offers block
-   templates, keywords and classic type codes with explanations, hovering a
-   keyword shows what it does, and likely mistakes (unknown keyword,
-   unclosed brace) are underlined as you type. The field is plain text —
-   write any HTML formatting by hand.
+   question text is edited in a source editor with completion and checks
+   as you type — see [The source editor](#the-source-editor-intellisense)
+   below. The field is plain text, so write any HTML formatting by hand.
 3. Optionally add **general feedback** (shown after answering) and hints.
 4. Press **Decode and verify the question text** to check the blocks parse
    as you intended — each sub-question is listed with its type, answers,
@@ -44,6 +42,50 @@ appearance (`{#1}`, `{#2}`, …).
 
 ---
 
+## The source editor (IntelliSense)
+
+The **Question text** field is a plain-text source editor (CodeMirror)
+with help built in. It is *not* a rich-text editor: type any HTML
+formatting or `<img>` markup by hand. (General feedback and hints still
+use the normal rich-text editor.) If JavaScript is unavailable the field
+simply stays a plain text box and everything below is optional — saving
+works exactly the same.
+
+### Completion
+
+Suggestions appear as you type; press **Ctrl+Space** to force them, and
+**Tab** (or Enter/click) to accept the highlighted one. What is offered
+depends on where the cursor is:
+
+| Cursor position | Suggestions |
+|---|---|
+| Outside any block, after typing `{` | Block templates: short answer `{…}`, multiple choice `{… \| …}`, `{2 pts: …}`, `{checkboxes: …}`, and a classic `{1:MC:=…~…}` block. Accepting a template leaves tab-stops — press **Tab** to jump from the first answer to the next |
+| Start of a block (`{s…`) | `2 pts:` and the simple-syntax keywords (`sa`, `num`, `mc`, `case`, `shuffled`, `dropdown`, `vertical`, `horizontal`, `checkboxes`) in any letter case, each with a one-line explanation |
+| After `{1:` (classic shape) | The classic type codes (`MC`, `MCV`, `MCVS`, `SAC`, `MR`, …) with explanations |
+| At the start of an answer (after the keyword/type colon, `{` or a separator) | `=` correct-answer prefix, `50%` and `-25%` partial/negative credit, `*` catch-all, `#` per-answer feedback, and `±` tolerance |
+
+### Hover documentation
+
+Hover the mouse over a keyword (`case`, `shuffled`, …), over `pts`, or
+over a classic type code (`MCVS`) to see what it does.
+
+### Inline checks
+
+Likely mistakes are underlined while you type — hover an underline for
+the explanation:
+
+- unclosed `{` with no matching `}`
+- unknown classic type code (e.g. `{1:ZZZ:…}`)
+- unknown keyword in a keyword prefix (e.g. `{case frobnicate: …}`)
+- duplicated or conflicting keywords (`{vertical horizontal: …}`, `{sa num: …}`)
+- an empty answer (`{Paris || Berlin}`)
+
+These checks are advisory only: the server still parses and validates on
+**Decode and verify** and on save, and its messages win if the two ever
+disagree.
+
+---
+
 ## The simple syntax
 
 ```
@@ -55,7 +97,7 @@ Everything except the answers is optional:
 | Element | Meaning | Example |
 |---|---|---|
 | `N pts:` | Marks for this sub-question (integer; default 1) | `{2 pts: Paris \| Berlin}` |
-| keywords | Lowercase words that force type/layout, ending with `:` | `{vertical: A \| B}` |
+| keywords | Words (any letter case) that force type/layout, ending with `:` | `{vertical: A \| B}` |
 | `\|` | Separates the answers | `{Paris \| Berlin}` |
 | `=answer` | Prefix: this answer is fully correct | `{=Paris \| Berlin}` |
 | `NN%answer`, `%-NN%answer` | Prefix: partial (or negative) credit | `{%50%Paris \| =Berlin}` |
@@ -185,6 +227,8 @@ Saving (or pressing **Decode and verify**) checks every block. Common errors:
 
 | Message | Likely cause |
 |---|---|
+| *(editor problem, not a validation message)* Question text shows as a plain box, no line numbers or suggestions | JavaScript is disabled/failed, or a stale cached script is loaded — hard-refresh the page (`Ctrl+Shift+R`); an administrator can purge Moodle’s caches. Editing and saving still work in the plain box |
+| No completion suggestions appear | The cursor must be inside or just starting a `{…}` block (suggestions are suppressed inside HTML tags) — try **Ctrl+Space** to force the popup |
 | “The question text must include at least one embedded answer” | No `{…}` block was recognised — check braces and keyword case |
 | “This type of question requires at least 2 choices” | A multiple-choice block has only one answer (use `sa:` for short answers) |
 | “This type of question requires at least 1 answers” | An answer is empty (e.g. `{Paris \| \| Berlin}`) |
