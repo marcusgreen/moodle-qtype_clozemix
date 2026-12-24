@@ -89,12 +89,9 @@ class qtype_clozemix_edit_form extends question_edit_form {
         // Remove meaningless defaultmark field.
         $mform->removeElement('defaultmark');
 
-        // The question text is plain text (FORMAT_MOODLE) with embedded
-        // {...} blocks, authored in a textarea enhanced by the CodeMirror
-        // source editor (qtype_clozemix/editor) with cloze completion.
-        $mform->removeElement('questiontext');
-        $mform->addElement('textarea', 'questiontext', get_string('questiontext', 'question'),
-                ['rows' => 12, 'class' => 'w-100']);
+        // The question text keeps the standard rich-text editor by default;
+        // qtype_clozemix/editor adds a toggle to a CodeMirror source view
+        // (with cloze completion) sharing the same underlying textarea.
         if (!empty($PAGE)) {
             $PAGE->requires->js_call_amd('qtype_clozemix/editor', 'init', ['id_questiontext']);
         }
@@ -473,16 +470,7 @@ class qtype_clozemix_edit_form extends question_edit_form {
             $question = (object)((array)$question + $defaultvalues);
         }
         $question = $this->data_preprocessing_hints($question, true, true);
-        // The questiontext element is a plain textarea (see definition_inner):
-        // keep its value as the raw string with {#N} replaced by the stored
-        // blocks, rather than the editor array/draft-area URLs that
-        // question_edit_form::set_data() prepares for rich-text editors.
-        $questiontextstring = is_array($question->questiontext ?? null)
-                ? ($question->questiontext['text'] ?? '') : (string)($question->questiontext ?? '');
         parent::set_data($question);
-        if ($this->_form && $element = $this->_form->getElement('questiontext')) {
-            $element->setValue($questiontextstring);
-        }
     }
 
     public function validation($data, $files) {

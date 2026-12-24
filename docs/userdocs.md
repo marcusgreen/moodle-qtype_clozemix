@@ -25,9 +25,10 @@ appearance (`{#1}`, `{#2}`, …).
 1. In the question bank, choose **Add a new question → Clozemix**.
 2. Give the question a **name** and type the passage into **Question text**,
    embedding blocks such as `{Paris | Berlin}` where the blanks go. The
-   question text is edited in a source editor with completion and checks
-   as you type — see [The source editor](#the-source-editor-intellisense)
-   below. The field is plain text, so write any HTML formatting by hand.
+   field opens in the normal rich-text editor; use the
+   **Cloze source editor** button above it to switch to a source view with
+   completion and checks as you type — see
+   [The source editor](#the-source-editor-intellisense) below.
 3. Optionally add **general feedback** (shown after answering) and hints.
 4. Press **Decode and verify the question text** to check the blocks parse
    as you intended — each sub-question is listed with its type, answers,
@@ -44,12 +45,15 @@ appearance (`{#1}`, `{#2}`, …).
 
 ## The source editor (IntelliSense)
 
-The **Question text** field is a plain-text source editor (CodeMirror)
-with help built in. It is *not* a rich-text editor: type any HTML
-formatting or `<img>` markup by hand. (General feedback and hints still
-use the normal rich-text editor.) If JavaScript is unavailable the field
-simply stays a plain text box and everything below is optional — saving
-works exactly the same.
+The **Question text** field opens in the normal rich-text (HTML) editor.
+A **Cloze source editor (CodeMirror)** button above the field toggles to a
+plain-text source view with help built in; the button then offers the
+**Rich-text (HTML) editor** to switch back. Both views edit the same
+underlying text, so you can format with the rich editor and author the
+`{…}` blocks in the source view. In the source view, type any HTML
+formatting or `<img>` markup by hand. If JavaScript is unavailable there
+is no toggle and the field behaves exactly as the standard editor —
+saving is unaffected either way.
 
 ### Completion
 
@@ -227,7 +231,7 @@ Saving (or pressing **Decode and verify**) checks every block. Common errors:
 
 | Message | Likely cause |
 |---|---|
-| *(editor problem, not a validation message)* Question text shows as a plain box, no line numbers or suggestions | JavaScript is disabled/failed, or a stale cached script is loaded — hard-refresh the page (`Ctrl+Shift+R`); an administrator can purge Moodle’s caches. Editing and saving still work in the plain box |
+| *(editor problem, not a validation message)* No “Cloze source editor” button above Question text, or no line numbers/suggestions in source view | JavaScript is disabled/failed, or a stale cached script is loaded — hard-refresh the page (`Ctrl+Shift+R`); an administrator can purge Moodle’s caches. The rich-text editor keeps working regardless |
 | No completion suggestions appear | The cursor must be inside or just starting a `{…}` block (suggestions are suppressed inside HTML tags) — try **Ctrl+Space** to force the popup |
 | “The question text must include at least one embedded answer” | No `{…}` block was recognised — check braces and keyword case |
 | “This type of question requires at least 2 choices” | A multiple-choice block has only one answer (use `sa:` for short answers) |

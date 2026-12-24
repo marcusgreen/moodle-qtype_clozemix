@@ -101,6 +101,8 @@ const FALLBACKS = {
     clozeerrunknownkw: 'Unknown keyword.',
     clozeerrconflict: 'Conflicting or duplicated keywords.',
     clozeerremptyanswer: 'Empty answer.',
+    clozesourceeditor: 'Cloze source editor (CodeMirror)',
+    clozehtmleditor: 'Rich-text (HTML) editor',
 };
 
 /**
@@ -121,7 +123,60 @@ const loadStrings = () => getStrings(
 }).catch(() => ({...FALLBACKS}));
 
 /**
- * Initialise the Clozemix source editor on the textarea with the given id.
+ * Find the rich-text editor's root element wrapping the textarea.
+ *
+ * @param {HTMLTextAreaElement} textarea
+ * @returns {Element}
+ */
+const findEditorRoot = (textarea) => document.getElementById(textarea.id + '_editorwrapper')
+    || document.getElementById(textarea.id + '_editor')
+    || textarea.closest('.editor_atto_wrap')
+    || textarea.parentElement;
+
+/**
+ * Read the current content from whichever rich editor owns the textarea
+ * (TinyMCE instance, Atto contenteditable), falling back to the textarea.
+ *
+ * @param {HTMLTextAreaElement} textarea
+ * @param {Element} root
+ * @returns {string}
+ */
+const getRichValue = (textarea, root) => {
+    const tiny = window.tinymce?.get?.(textarea.id);
+    if (tiny) {
+        return tiny.getContent() ?? textarea.value;
+    }
+    const editable = root.querySelector?.('[contenteditable="true"]');
+    return editable ? editable.innerHTML : textarea.value;
+};
+
+/**
+ * Write content back into the rich editor (and the textarea), so toggling
+ * back — and the editor's own submit-time sync — sees the fresh text.
+ *
+ * @param {HTMLTextAreaElement} textarea
+ * @param {Element} root
+ * @param {string} value
+ */
+const setRichValue = (textarea, root, value) => {
+    const tiny = window.tinymce?.get?.(textarea.id);
+    if (tiny) {
+        tiny.setContent(value);
+    } else {
+        const editable = root.querySelector?.('[contenteditable="true"]');
+        if (editable) {
+            editable.innerHTML = value;
+            editable.dispatchEvent(new InputEvent('input', {bubbles: true}));
+        }
+    }
+    textarea.value = value;
+};
+
+/**
+ * Initialise the Clozemix source-editor toggle on the textarea with the
+ * given id. The rich-text editor stays the default view; the toggle
+ * switches to the CodeMirror source view (built lazily on first use)
+ * and back, both sharing the same textarea.
  *
  * @param {string} targetid - The id of the textarea element to enhance.
  */
@@ -131,17 +186,83 @@ export const init = (targetid) => {
         return;
     }
     textarea.dataset.clozeEnhanced = '1';
-    loadStrings().then(glosses => buildEditor(textarea, glosses)).catch(() => buildEditor(textarea, {...FALLBACKS}));
+    loadStrings().then(glosses => setupToggle(textarea, glosses)).catch(() => setupToggle(textarea, {...FALLBACKS}));
 };
 
 /**
- * Build the CodeMirror editor over the textarea.
+ * Add the HTML/source toggle button and wire up mode switching.
  *
- * @param {HTMLTextAreaElement} textarea - The element to enhance (kept as the
- *     form-submission source of truth; CodeMirror mirrors into it).
- * @param {Object} glosses - Lang key to string map.
+ * @param {HTMLTextAreaElement} textarea
+ * @param {Object} glosses
  */
-const buildEditor = (textarea, glosses) => {
+const setupToggle = (textarea, glosses) => {
+    const root = findEditorRoot(textarea);
+    if (!root || !root.parentNode) {
+        return;
+    }
+
+    const bar = document.createElement('div');
+    bar.className = 'mb-1 text-end';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-outline-secondary btn-sm';
+    button.id = 'cloze-editor-toggle';
+    button.textContent = glosses.clozesourceeditor || FALLBACKS.clozesourceeditor;
+    bar.appendChild(button);
+    root.parentNode.insertBefore(bar, root);
+
+    let view = null;
+    let container = null;
+    let sourceMode = false;
+
+    // If the form is submitted while in source mode, push the CodeMirror
+    // text into the rich editor first (capture phase), so Atto/Tiny's own
+    // submit-time sync copies the fresh content rather than stale HTML.
+    if (textarea.form) {
+        textarea.form.addEventListener('submit', () => {
+            if (sourceMode && view) {
+                setRichValue(textarea, root, view.state.doc.toString());
+            }
+        }, true);
+    }
+
+    button.addEventListener('click', () => {
+        if (!sourceMode) {
+            const value = getRichValue(textarea, root);
+            if (!view) {
+                ({view, container} = buildEditor(textarea, glosses, root, value));
+            } else {
+                view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: value}});
+            }
+            root.style.display = 'none';
+            window.tinymce?.get?.(textarea.id)?.hide();
+            container.style.display = '';
+            button.textContent = glosses.clozehtmleditor || FALLBACKS.clozehtmleditor;
+            sourceMode = true;
+            view.focus();
+        } else {
+            const value = view.state.doc.toString();
+            setRichValue(textarea, root, value);
+            root.style.display = '';
+            window.tinymce?.get?.(textarea.id)?.show();
+            container.style.display = 'none';
+            button.textContent = glosses.clozesourceeditor || FALLBACKS.clozesourceeditor;
+            sourceMode = false;
+        }
+    });
+};
+
+/**
+ * Build the (hidden) CodeMirror editor for source mode.
+ *
+ * @param {HTMLTextAreaElement} textarea - Kept as the form-submission source
+ *     of truth; CodeMirror mirrors into it on every change.
+ * @param {Object} glosses - Lang key to string map.
+ * @param {Element} root - The rich editor root the container is inserted before.
+ * @param {string} initialText - Initial document text (from the rich editor).
+ * @returns {Object} {view, container}
+ */
+const buildEditor = (textarea, glosses, root, initialText) => {
     const completionSource = (context) => {
         const result = getCompletions(context.state.doc.toString(), context.pos);
         if (!result) {
@@ -198,7 +319,7 @@ const buildEditor = (textarea, glosses) => {
     });
 
     const state = EditorState.create({
-        doc: textarea.value,
+        doc: initialText,
         extensions: [
             lineNumbers(),
             highlightActiveLineGutter(),
@@ -238,10 +359,9 @@ const buildEditor = (textarea, glosses) => {
     const container = document.createElement('div');
     container.className = 'codemirror-cloze-editor';
     container.style.width = '100%';
-    textarea.parentNode.insertBefore(container, textarea);
-    textarea.style.display = 'none';
+    container.style.display = 'none';
+    root.parentNode.insertBefore(container, root);
 
-    // EditorView is created for its side effects; the update listener above
-    // keeps the hidden textarea (the submitted value) in sync.
-    new EditorView({state, parent: container});
+    const view = new EditorView({state, parent: container});
+    return {view, container};
 };

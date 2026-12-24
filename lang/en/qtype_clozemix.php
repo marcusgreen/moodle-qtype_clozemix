@@ -24,6 +24,7 @@
  */
 
 $string['clozecatchall'] = 'Catch-all answer (*)';
+$string['clozehtmleditor'] = 'Rich-text (HTML) editor';
 $string['clozeerrconflict'] = 'Conflicting or duplicated keywords.';
 $string['clozeerremptyanswer'] = 'Empty answer.';
 $string['clozeerrtypecode'] = 'Unknown classic type code.';
@@ -40,6 +41,7 @@ $string['clozekwhorizontal'] = 'Horizontal list of choices';
 $string['clozekwmc'] = 'Multiple choice, single answer';
 $string['clozekwnum'] = 'Numerical answer';
 $string['clozekwpts'] = 'Marks for this sub-question (e.g. 2 pts:)';
+$string['clozesourceeditor'] = 'Cloze source editor (CodeMirror)';
 $string['clozekwsa'] = 'Short answer (all answers correct by default)';
 $string['clozekwshuffled'] = 'Shuffle the choices';
 $string['clozekwvertical'] = 'Vertical list of choices';
