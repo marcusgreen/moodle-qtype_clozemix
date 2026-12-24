@@ -200,9 +200,9 @@ const buildEditor = (textarea, glosses) => {
     const state = EditorState.create({
         doc: textarea.value,
         extensions: [
-            lineNumbers,
-            highlightActiveLineGutter,
-            highlightSpecialChars,
+            lineNumbers(),
+            highlightActiveLineGutter(),
+            highlightSpecialChars(),
             history(),
             foldGutter(),
             drawSelection(),
