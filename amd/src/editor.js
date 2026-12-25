@@ -57,7 +57,7 @@ import {getCompletions, diagnose, hoverInfo, GLOSS_KEYS} from './cloze-context';
 /** Diagnostic lang keys (resolved like the gloss keys). */
 const DIAG_KEYS = [
     'clozeerrunclosed', 'clozeerrtypecode', 'clozeerrunknownkw',
-    'clozeerrconflict', 'clozeerremptyanswer',
+    'clozeerrconflict', 'clozeerremptyanswer', 'clozeerrcommas',
 ];
 
 /** English fallbacks, used if the lang strings cannot be loaded. */
@@ -99,6 +99,8 @@ const FALLBACKS = {
     clozeerrunclosed: 'Unclosed { — this block has no closing brace.',
     clozeerrtypecode: 'Unknown classic type code.',
     clozeerrunknownkw: 'Unknown keyword.',
+    clozeerrcommas: 'Answers look comma-separated. Use | between answers (simple syntax) '
+        + 'or ~ (classic syntax).',
     clozeerrconflict: 'Conflicting or duplicated keywords.',
     clozeerremptyanswer: 'Empty answer.',
     clozesourceeditor: 'Cloze source editor (CodeMirror)',
@@ -312,7 +314,7 @@ const buildEditor = (textarea, glosses, root, initialText) => {
     const lint = linter(view => diagnose(view.state.doc.toString()).map(d => ({
         from: d.from,
         to: Math.max(d.to, d.from + 1),
-        severity: 'warning',
+        severity: d.severity || 'error',
         message: glosses[d.key] || d.key,
     })));
 

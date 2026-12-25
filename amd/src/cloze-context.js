@@ -299,7 +299,7 @@ export const diagnose = (text) => {
         if (end === -1) {
             const rest = text.slice(i + 1, i + 201);
             if (/^\d*\s*:|^\d+\s+(pts|points)\b|^[A-Za-z][^}]*:/i.test(rest)) {
-                diags.push({from: i, to: i + 1, key: 'clozeerrunclosed'});
+                diags.push({from: i, to: i + 1, key: 'clozeerrunclosed', severity: 'error'});
             }
             break;
         }
@@ -324,12 +324,15 @@ export const diagnose = (text) => {
 const diagnoseBlock = (content, base, diags, known) => {
     let answersPart = content;
     let answersOffset = 0;
+    let separator = '|';
 
     const classic = content.match(/^(\d*):([A-Za-z]+):([\s\S]*)$/);
     if (classic && !/^\d+\s+(pts|points)/i.test(content)) {
+        separator = '~';
         const codeStart = base + classic[1].length + 1;
         if (!ALL_TYPE_CODES.has(classic[2])) {
-            diags.push({from: codeStart, to: codeStart + classic[2].length, key: 'clozeerrtypecode'});
+            diags.push({from: codeStart, to: codeStart + classic[2].length, key: 'clozeerrtypecode',
+                severity: 'error'});
             return;
         }
         answersOffset = classic[1].length + 1 + classic[2].length + 1;
@@ -340,6 +343,11 @@ const diagnoseBlock = (content, base, diags, known) => {
         // heuristic as the server parser).
         let rest = content;
         let offset = 0;
+        const lead = rest.match(/^\s+/);
+        if (lead) {
+            offset += lead[0].length;
+            rest = rest.slice(lead[0].length);
+        }
         const mark = rest.match(/^\d+\s+(?:pts|points)(?:\s*:\s*)?/i);
         if (mark) {
             offset += mark[0].length;
@@ -358,7 +366,7 @@ const diagnoseBlock = (content, base, diags, known) => {
                         const at = kwText.indexOf(w, idx);
                         if (!known.has(w.toLowerCase())) {
                             diags.push({from: base + offset + at, to: base + offset + at + w.length,
-                                key: 'clozeerrunknownkw'});
+                                key: 'clozeerrunknownkw', severity: 'error'});
                             break;
                         }
                         idx = at + w.length;
@@ -369,7 +377,7 @@ const diagnoseBlock = (content, base, diags, known) => {
                 const typeHints = words.filter(w => ['sa', 'num', 'mc'].includes(w)).length;
                 if (dup || layouts > 1 || typeHints > 1 || (words.includes('mc') && words.includes('checkboxes'))) {
                     diags.push({from: base + offset, to: base + offset + kwText.length,
-                        key: 'clozeerrconflict'});
+                        key: 'clozeerrconflict', severity: 'error'});
                 }
                 answersOffset = offset + kwMatch[0].length - kwMatch[2].length;
                 answersPart = kwMatch[2];
@@ -384,9 +392,27 @@ const diagnoseBlock = (content, base, diags, known) => {
         for (let p = 0; p < parts.length; p++) {
             if (parts[p].trim() === '') {
                 diags.push({from: base + cursor, to: base + cursor + parts[p].length,
-                    key: 'clozeerremptyanswer'});
+                    key: 'clozeerremptyanswer', severity: 'error'});
             }
             cursor += parts[p].length + 1;
+        }
+    }
+
+    // Answers that look comma-separated ("London,Paris,Berlin") are almost
+    // certainly a mistaken separator: the server would read the whole run
+    // as a single answer. Only runs of word characters joined by bare
+    // commas are flagged, so commas inside answers ("New York, USA",
+    // "1,000") are left alone. Three-or-more-item lists are errors,
+    // a single comma is a warning.
+    if (!answersPart.includes(separator)) {
+        for (const match of answersPart.matchAll(/[A-Za-z]+(?:,[A-Za-z]+)+/g)) {
+            const commas = (match[0].match(/,/g) || []).length;
+            diags.push({
+                from: base + answersOffset + match.index,
+                to: base + answersOffset + match.index + match[0].length,
+                key: 'clozeerrcommas',
+                severity: commas >= 2 ? 'error' : 'warning',
+            });
         }
     }
 };

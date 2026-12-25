@@ -84,6 +84,9 @@ the explanation:
 - unknown keyword in a keyword prefix (e.g. `{case frobnicate: …}`)
 - duplicated or conflicting keywords (`{vertical horizontal: …}`, `{sa num: …}`)
 - an empty answer (`{Paris || Berlin}`)
+- answers that look comma-separated (`{London,Paris,Berlin}`) — use `|`
+  between answers (a bare comma list of 3+ items is a red error; a single
+  comma is a yellow warning, since commas also occur inside answers)
 
 These checks are advisory only: the server still parses and validates on
 **Decode and verify** and on save, and its messages win if the two ever

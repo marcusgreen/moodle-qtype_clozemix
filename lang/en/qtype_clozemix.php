@@ -25,6 +25,7 @@
 
 $string['clozecatchall'] = 'Catch-all answer (*)';
 $string['clozehtmleditor'] = 'Rich-text (HTML) editor';
+$string['clozeerrcommas'] = 'Answers look comma-separated. Use | between answers (simple syntax) or ~ (classic syntax).';
 $string['clozeerrconflict'] = 'Conflicting or duplicated keywords.';
 $string['clozeerremptyanswer'] = 'Empty answer.';
 $string['clozeerrtypecode'] = 'Unknown classic type code.';
@@ -116,7 +117,7 @@ $string['questiontext_help'] = '
 <li>Type <strong>{</strong> to insert a block template, then press <strong>Tab</strong> to jump from one answer tab-stop to the next.</li>
 <li>Inside a block, suggestions offer the <strong>keywords</strong> (sa, num, mc, case, shuffled, vertical, horizontal, dropdown, checkboxes — any letter case), <strong>classic type codes</strong> after {1:, and per-answer <strong>fractions</strong> (=, 50%, -25%), <strong>*</strong> catch-all, <strong>#</strong> feedback and <strong>±</strong> tolerance. Press <strong>Ctrl+Space</strong> to show suggestions and <strong>Tab</strong> to accept.</li>
 <li>Hover over a keyword or classic type code (e.g. case, MCVS) to see what it does.</li>
-<li>Underlined text is likely a mistake (unclosed {, unknown or conflicting keywords, empty answer) — hover it for details. These checks are advisory; saving still validates on the server.</li>
+<li>Underlined text is likely a mistake (red for definite syntax errors: unclosed {, unknown or conflicting keywords, empty answer, answers separated by commas instead of |; yellow if it may be intentional) — hover it for details. These checks are advisory; saving still validates on the server.</li>
 </ul>';
 $string['regradeissuenumsubquestionschanged'] = 'The number of embedded sub-questions in the question has changed.';
 $string['simplebadblock'] = 'The text "{$a}" is not a valid embedded answer. Please check the syntax.';
