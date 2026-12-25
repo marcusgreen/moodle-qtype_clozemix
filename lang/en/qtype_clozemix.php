@@ -24,12 +24,6 @@
  */
 
 $string['clozecatchall'] = 'Catch-all answer (*)';
-$string['clozeeditorhelp'] = 'Cloze editor help';
-$string['clozehelpcompletion'] = 'Type { to insert a block template; inside a block, suggestions offer keywords, classic type codes, fraction prefixes (=, 50%, -25%), * catch-all, # feedback and ± tolerance. Press Ctrl+Space to show suggestions, Tab to accept.';
-$string['clozehelphover'] = 'Hover over a keyword or classic type code (e.g. case, MCVS) to see what it does.';
-$string['clozehelphtml'] = 'Use the Cloze source editor button to switch between this source view and the rich-text (HTML) editor. Both views edit the same text.';
-$string['clozehelplint'] = 'Underlined text is likely a mistake (unclosed {, unknown or conflicting keywords, empty answer). Hover it for details; saving still validates on the server.';
-$string['clozehelpsnippet'] = 'Templates leave tab-stops: press Tab to move from the first answer to the next.';
 $string['clozehtmleditor'] = 'Rich-text (HTML) editor';
 $string['clozeerrconflict'] = 'Conflicting or duplicated keywords.';
 $string['clozeerremptyanswer'] = 'Empty answer.';
@@ -115,6 +109,15 @@ $string['questionsaveasedited'] = 'The question will be saved as edited';
 $string['questiontypechanged'] = 'Question type changed';
 $string['questiontypechangedcomment'] = 'At least one question type has been changed.<br />Did you add, delete or move a question?<br />Look ahead.';
 $string['questionusedinquiz'] = 'This question is used in {$a->nb_of_quiz} quiz(s), total attempt(s) : {$a->nb_of_attempts} ';
+$string['questiontext'] = 'Question text';
+$string['questiontext_help'] = '
+<p>The question text opens in the rich-text (HTML) editor. Use the <strong>Cloze source editor (CodeMirror)</strong> button above the field to switch to the source view — both views edit the same text, and you can switch back at any time. In the source view, type any HTML markup by hand.</p>
+<ul>
+<li>Type <strong>{</strong> to insert a block template, then press <strong>Tab</strong> to jump from one answer tab-stop to the next.</li>
+<li>Inside a block, suggestions offer the <strong>keywords</strong> (sa, num, mc, case, shuffled, vertical, horizontal, dropdown, checkboxes — any letter case), <strong>classic type codes</strong> after {1:, and per-answer <strong>fractions</strong> (=, 50%, -25%), <strong>*</strong> catch-all, <strong>#</strong> feedback and <strong>±</strong> tolerance. Press <strong>Ctrl+Space</strong> to show suggestions and <strong>Tab</strong> to accept.</li>
+<li>Hover over a keyword or classic type code (e.g. case, MCVS) to see what it does.</li>
+<li>Underlined text is likely a mistake (unclosed {, unknown or conflicting keywords, empty answer) — hover it for details. These checks are advisory; saving still validates on the server.</li>
+</ul>';
 $string['regradeissuenumsubquestionschanged'] = 'The number of embedded sub-questions in the question has changed.';
 $string['simplebadblock'] = 'The text "{$a}" is not a valid embedded answer. Please check the syntax.';
 $string['simpleconflictingkeywords'] = 'The keywords "{$a}" cannot be combined in one embedded answer.';

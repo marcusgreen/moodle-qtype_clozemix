@@ -95,6 +95,7 @@ class qtype_clozemix_edit_form extends question_edit_form {
         if (!empty($PAGE)) {
             $PAGE->requires->js_call_amd('qtype_clozemix/editor', 'init', ['id_questiontext']);
         }
+        $mform->addHelpButton('questiontext', 'questiontext', 'qtype_clozemix');
 
         $this->confirm = optional_param('confirm', false, PARAM_BOOL);
 

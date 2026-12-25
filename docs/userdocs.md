@@ -53,8 +53,8 @@ underlying text, so you can format with the rich editor and author the
 `{…}` blocks in the source view. In the source view, type any HTML
 formatting or `<img>` markup by hand. If JavaScript is unavailable there
 is no toggle and the field behaves exactly as the standard editor —
-saving is unaffected either way. A **Cloze editor help** button next to
-the toggle opens a short summary of these features in either view.
+saving is unaffected either way. The **? help icon** next to the
+Question text label summarises the source-editor features.
 
 ### Completion
 
