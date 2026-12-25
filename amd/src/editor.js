@@ -103,6 +103,16 @@ const FALLBACKS = {
     clozeerremptyanswer: 'Empty answer.',
     clozesourceeditor: 'Cloze source editor (CodeMirror)',
     clozehtmleditor: 'Rich-text (HTML) editor',
+    clozeeditorhelp: 'Cloze editor help',
+    clozehelpcompletion: 'Type { to insert a block template; inside a block, suggestions offer '
+        + 'keywords, classic type codes, fraction prefixes (=, 50%, -25%), * catch-all, '
+        + '# feedback and ± tolerance. Press Ctrl+Space to show suggestions, Tab to accept.',
+    clozehelphover: 'Hover over a keyword or classic type code (e.g. case, MCVS) to see what it does.',
+    clozehelphtml: 'Use the Cloze source editor button to switch between this source view and '
+        + 'the rich-text (HTML) editor. Both views edit the same text.',
+    clozehelplint: 'Underlined text is likely a mistake (unclosed {, unknown or conflicting '
+        + 'keywords, empty answer). Hover it for details; saving still validates on the server.',
+    clozehelpsnippet: 'Templates leave tab-stops: press Tab to move from the first answer to the next.',
 };
 
 /**
@@ -110,11 +120,17 @@ const FALLBACKS = {
  *
  * @returns {Promise<Object>} map of lang key to string.
  */
+/** Toggle/help button labels, loaded alongside the gloss keys. */
+const EXTRA_KEYS = [
+    'clozesourceeditor', 'clozehtmleditor', 'clozeeditorhelp',
+    'clozehelpcompletion', 'clozehelphover', 'clozehelphtml', 'clozehelplint', 'clozehelpsnippet',
+];
+
 const loadStrings = () => getStrings(
-    [...GLOSS_KEYS, ...DIAG_KEYS].map(key => ({key, component: 'qtype_clozemix'}))
+    [...GLOSS_KEYS, ...DIAG_KEYS, ...EXTRA_KEYS].map(key => ({key, component: 'qtype_clozemix'}))
 ).then(strings => {
     const map = {...FALLBACKS};
-    [...GLOSS_KEYS, ...DIAG_KEYS].forEach((key, i) => {
+    [...GLOSS_KEYS, ...DIAG_KEYS, ...EXTRA_KEYS].forEach((key, i) => {
         if (strings[i]) {
             map[key] = strings[i];
         }
@@ -209,7 +225,36 @@ const setupToggle = (textarea, glosses) => {
     button.id = 'cloze-editor-toggle';
     button.textContent = glosses.clozesourceeditor || FALLBACKS.clozesourceeditor;
     bar.appendChild(button);
+
+    // Help button + summary panel (available in both views).
+    const helpButton = document.createElement('button');
+    helpButton.type = 'button';
+    helpButton.className = 'btn btn-outline-secondary btn-sm ms-1';
+    helpButton.id = 'cloze-editor-help';
+    helpButton.setAttribute('aria-expanded', 'false');
+    helpButton.textContent = glosses.clozeeditorhelp || FALLBACKS.clozeeditorhelp;
+    bar.appendChild(helpButton);
+
+    const helpPanel = document.createElement('div');
+    helpPanel.className = 'card p-2 mb-2 cloze-editor-help';
+    helpPanel.style.display = 'none';
+    const helpList = document.createElement('ul');
+    helpList.className = 'mb-0';
+    ['clozehelpcompletion', 'clozehelpsnippet', 'clozehelphover', 'clozehelplint', 'clozehelphtml']
+        .forEach(key => {
+            const item = document.createElement('li');
+            item.textContent = glosses[key] || FALLBACKS[key] || key;
+            helpList.appendChild(item);
+        });
+    helpPanel.appendChild(helpList);
+    helpButton.addEventListener('click', () => {
+        const open = helpPanel.style.display !== 'none';
+        helpPanel.style.display = open ? 'none' : '';
+        helpButton.setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+
     root.parentNode.insertBefore(bar, root);
+    root.parentNode.insertBefore(helpPanel, root);
 
     let view = null;
     let container = null;

@@ -24,6 +24,12 @@
  */
 
 $string['clozecatchall'] = 'Catch-all answer (*)';
+$string['clozeeditorhelp'] = 'Cloze editor help';
+$string['clozehelpcompletion'] = 'Type { to insert a block template; inside a block, suggestions offer keywords, classic type codes, fraction prefixes (=, 50%, -25%), * catch-all, # feedback and ± tolerance. Press Ctrl+Space to show suggestions, Tab to accept.';
+$string['clozehelphover'] = 'Hover over a keyword or classic type code (e.g. case, MCVS) to see what it does.';
+$string['clozehelphtml'] = 'Use the Cloze source editor button to switch between this source view and the rich-text (HTML) editor. Both views edit the same text.';
+$string['clozehelplint'] = 'Underlined text is likely a mistake (unclosed {, unknown or conflicting keywords, empty answer). Hover it for details; saving still validates on the server.';
+$string['clozehelpsnippet'] = 'Templates leave tab-stops: press Tab to move from the first answer to the next.';
 $string['clozehtmleditor'] = 'Rich-text (HTML) editor';
 $string['clozeerrconflict'] = 'Conflicting or duplicated keywords.';
 $string['clozeerremptyanswer'] = 'Empty answer.';
