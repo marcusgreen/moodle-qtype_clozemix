@@ -53,6 +53,8 @@ import {
 } from './codemirror-lazy';
 import {getStrings} from 'core/str';
 import {getCompletions, diagnose, hoverInfo, GLOSS_KEYS} from './cloze-context';
+import {openDialogue} from './cloze-dialogue';
+import {findBlockAt} from './cloze-block';
 
 /** Diagnostic lang keys (resolved like the gloss keys). */
 const DIAG_KEYS = [
@@ -105,6 +107,9 @@ const FALLBACKS = {
     clozeerremptyanswer: 'Empty answer.',
     clozesourceeditor: 'Cloze source editor (CodeMirror)',
     clozehtmleditor: 'Rich-text (HTML) editor',
+    clozedlginsertgap: 'Insert gap',
+    clozedlgeditgap: 'Edit gap',
+    clozedlggaphelp: 'Insert a gap at the cursor, or edit the gap the cursor is in (Alt+Enter)',
 };
 
 /**
@@ -113,7 +118,7 @@ const FALLBACKS = {
  * @returns {Promise<Object>} map of lang key to string.
  */
 /** Toggle button labels, loaded alongside the gloss keys. */
-const EXTRA_KEYS = ['clozesourceeditor', 'clozehtmleditor'];
+const EXTRA_KEYS = ['clozesourceeditor', 'clozehtmleditor', 'clozedlginsertgap', 'clozedlgeditgap', 'clozedlggaphelp'];
 
 const loadStrings = () => getStrings(
     [...GLOSS_KEYS, ...DIAG_KEYS, ...EXTRA_KEYS].map(key => ({key, component: 'qtype_clozemix'}))
@@ -213,6 +218,22 @@ const setupToggle = (textarea, glosses) => {
     button.className = 'btn btn-outline-secondary btn-sm';
     button.id = 'cloze-editor-toggle';
     button.textContent = glosses.clozesourceeditor || FALLBACKS.clozesourceeditor;
+    // Gap dialogue button, only shown in source mode. Its label follows the
+    // cursor: "Edit gap" inside a {...} block, "Insert gap" elsewhere.
+    const dialogueButton = document.createElement('button');
+    dialogueButton.type = 'button';
+    dialogueButton.className = 'btn btn-outline-secondary btn-sm me-2';
+    dialogueButton.id = 'cloze-dialogue-button';
+    dialogueButton.title = glosses.clozedlggaphelp || FALLBACKS.clozedlggaphelp;
+    dialogueButton.hidden = true;
+    const icon = document.createElement('span');
+    icon.className = 'font-monospace fw-bold me-1';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '{ }';
+    const label = document.createElement('span');
+    label.textContent = glosses.clozedlginsertgap || FALLBACKS.clozedlginsertgap;
+    dialogueButton.append(icon, label);
+    bar.appendChild(dialogueButton);
     bar.appendChild(button);
     root.parentNode.insertBefore(bar, root);
 
@@ -231,11 +252,29 @@ const setupToggle = (textarea, glosses) => {
         }, true);
     }
 
+    let inGap = false;
+    const updateGapLabel = (state) => {
+        const sel = state.selection.main;
+        const found = findBlockAt(state.doc.toString(), sel.from, sel.to) !== null;
+        if (found !== inGap) {
+            inGap = found;
+            label.textContent = inGap
+                ? glosses.clozedlgeditgap || FALLBACKS.clozedlgeditgap
+                : glosses.clozedlginsertgap || FALLBACKS.clozedlginsertgap;
+        }
+    };
+
+    dialogueButton.addEventListener('click', () => {
+        if (view) {
+            openDialogue(view);
+        }
+    });
+
     button.addEventListener('click', () => {
         if (!sourceMode) {
             const value = getRichValue(textarea, root);
             if (!view) {
-                ({view, container} = buildEditor(textarea, glosses, root, value));
+                ({view, container} = buildEditor(textarea, glosses, root, value, updateGapLabel));
             } else {
                 view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: value}});
             }
@@ -243,6 +282,8 @@ const setupToggle = (textarea, glosses) => {
             window.tinymce?.get?.(textarea.id)?.hide();
             container.style.display = '';
             button.textContent = glosses.clozehtmleditor || FALLBACKS.clozehtmleditor;
+            dialogueButton.hidden = false;
+            updateGapLabel(view.state);
             sourceMode = true;
             view.focus();
         } else {
@@ -252,6 +293,7 @@ const setupToggle = (textarea, glosses) => {
             window.tinymce?.get?.(textarea.id)?.show();
             container.style.display = 'none';
             button.textContent = glosses.clozesourceeditor || FALLBACKS.clozesourceeditor;
+            dialogueButton.hidden = true;
             sourceMode = false;
         }
     });
@@ -265,9 +307,10 @@ const setupToggle = (textarea, glosses) => {
  * @param {Object} glosses - Lang key to string map.
  * @param {Element} root - The rich editor root the container is inserted before.
  * @param {string} initialText - Initial document text (from the rich editor).
+ * @param {Function} onCursor - Called with the new state when the text or selection changes.
  * @returns {Object} {view, container}
  */
-const buildEditor = (textarea, glosses, root, initialText) => {
+const buildEditor = (textarea, glosses, root, initialText, onCursor) => {
     const completionSource = (context) => {
         const result = getCompletions(context.state.doc.toString(), context.pos);
         if (!result) {
@@ -347,6 +390,10 @@ const buildEditor = (textarea, glosses, root, initialText) => {
                 ...completionKeymap,
                 ...closeBracketsKeymap,
                 {key: 'Tab', run: acceptCompletion},
+                {key: 'Alt-Enter', run: (view) => {
+                    openDialogue(view);
+                    return true;
+                }},
             ]),
             lintGutter(),
             lint,
@@ -356,6 +403,9 @@ const buildEditor = (textarea, glosses, root, initialText) => {
             EditorView.updateListener.of((update) => {
                 if (update.docChanged) {
                     textarea.value = update.state.doc.toString();
+                }
+                if (update.docChanged || update.selectionSet) {
+                    onCursor(update.state);
                 }
             }),
         ],

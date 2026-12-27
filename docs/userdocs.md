@@ -69,6 +69,30 @@ depends on where the cursor is:
 | After `{1:` (classic shape) | The classic type codes (`MC`, `MCV`, `MCVS`, `SAC`, `MR`, …) with explanations |
 | At the start of an answer (after the keyword/type colon, `{` or a separator) | `=` correct-answer prefix, `50%` and `-25%` partial/negative credit, `*` catch-all, `#` per-answer feedback, and `±` tolerance |
 
+### Insert / Edit gap
+
+In the source view, the **{ } Insert gap** button (or **Alt+Enter**) opens
+a form for building one gap without typing the syntax. The button label
+follows the cursor:
+
+- With the cursor **inside a block** (or just after its `}`) the button
+  reads **{ } Edit gap**. The form loads that block, and **Update**
+  replaces it.
+- Elsewhere it reads **{ } Insert gap**, and **Insert** adds a new block at
+  the cursor. Selected text becomes the first answer.
+
+The form has fields for the type (multiple choice, multiple response, short
+answer or numerical), the layout, shuffling, case sensitivity and marks. Each
+answer row has a grade (correct, 50%, incorrect or another percentage),
+feedback, and a tolerance for numerical answers. Use the arrow buttons to
+reorder answers. **Syntax** chooses simple or classic output, and **Result**
+shows the exact block that will be written. The form keeps the syntax of the
+block you are editing. In simple syntax it writes only the keywords and
+`=`/`%NN%` prefixes the defaults need.
+Empty answer rows are dropped. The form checks answers before saving, so a
+block with no correct answer or a non-numeric numerical answer is not
+written.
+
 ### Hover documentation
 
 Hover the mouse over a keyword (`case`, `shuffled`, …), over `pts`, or
