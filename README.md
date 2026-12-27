@@ -4,6 +4,18 @@
 
 *by Marcus Green*
 
+## Try in Moodle Playground
+
+Click the badge below to open this plugin instantly in
+[Moodle Playground](https://moodle-playground.com), a full Moodle site
+running in the browser, with no local install. The demo boots into a
+ready-to-play quiz, "Testing Cloze mix!", with sample questions using the
+simple syntax, keywords, numerical and case-sensitive gaps, and the classic
+syntax. To try the source editor and the Insert/Edit gap form, edit one of
+the questions from the course question bank.
+
+<a href="https://moodle-playground.com/?blueprint-url=https://raw.githubusercontent.com/marcusgreen/moodle-qtype_clozemix/refs/heads/main/blueprint.json" target="_blank" rel="noopener"><img src="https://raw.githubusercontent.com/ateeducacion/action-moodle-playground-pr-preview/refs/heads/main/assets/playground-preview-button.svg" alt="Preview in Moodle Playground" width="200"></a>
+
 **Cloze mix** is a Moodle question type for passages of text with embedded
 sub-questions: short answer, numerical, multiple choice and multiple
 response. It is a fork of the core Embedded answers (Cloze) question type
