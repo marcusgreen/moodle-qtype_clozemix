@@ -998,6 +998,30 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
+     * Tags of the multilang2 filter ({mlang en} ... {mlang}) are literal text,
+     * not gaps, both in the question text and inside classic answers.
+     */
+    public function test_mlang_tags_are_not_gaps(): void {
+        $questiontext = [
+            'format' => (int)FORMAT_HTML,
+            'id' => '',
+            'text' => '<p>{mlang en}The capital is{mlang}{mlang de_ch}Die Hauptstadt ist{mlang}'
+                . '{mlang other}?{mlang} {Paris | Berlin}.</p>',
+        ];
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $this->assertSame('multichoice', $q->options->questions[1]->qtype);
+        $this->assertSame('<p>{mlang en}The capital is{mlang}{mlang de_ch}Die Hauptstadt ist{mlang}'
+            . '{mlang other}?{mlang} {#1}.</p>', $q->questiontext['text']);
+
+        // Inside classic answers, escaped tags stay part of the answer text.
+        $questiontext['text'] = 'Shape: {1:MC:={mlang de\}Zylinder{mlang\}~{mlang de\}Quader{mlang\}}';
+        $q = qtype_clozemix_extract_question($questiontext);
+        $this->assertCount(1, $q->options->questions);
+        $this->assertSame('{mlang de}Zylinder{mlang}', $q->options->questions[1]->answer[0]['text']);
+    }
+
+    /**
      * The simple syntax is switched off with the plugin setting.
      */
     public function test_simple_syntax_setting_off(): void {

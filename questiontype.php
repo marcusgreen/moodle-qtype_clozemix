@@ -815,6 +815,11 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
     if ($content === '' || strpos($content, '{') !== false) {
         return false;
     }
+    // Multi-language tags of the multilang2 filter ({mlang en}, {mlang other},
+    // {mlang}) are literal text for the filter, never answers.
+    if (qtype_clozemix_is_mlang_tag($content)) {
+        return false;
+    }
 
     // Optional mark: "N pts" or "N points" (optionally followed by ":") at the
     // very start of the block. The word is required so that answers that start
@@ -1068,6 +1073,17 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
     }
 
     return true;
+}
+
+/**
+ * Is this block content a tag of the multilang2 filter, such as "mlang en",
+ * "mlang en_us", "mlang other" or the closing "mlang"?
+ *
+ * @param string $content block content without the braces.
+ * @return bool
+ */
+function qtype_clozemix_is_mlang_tag(string $content): bool {
+    return (bool)preg_match('/^\s*mlang(?:\s+[a-z0-9_,\-\s]+)?\s*$/i', $content);
 }
 
 /**

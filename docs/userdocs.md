@@ -305,6 +305,19 @@ next time the question is saved or imported. An administrator can switch the
 simple syntax off site-wide with the `qtype_clozemix/simple_syntax` config
 setting (default on; there is no per-question switch).
 
+**Multi-language text.** Tags of the *Multi-Language Content (v2)* filter
+(`{mlang en}…{mlang}`, `{mlang other}…{mlang}`) are always left as text for
+the filter and never become gaps, so translated question text works:
+
+```
+{mlang en}The capital of France is{mlang}{mlang de}Die Hauptstadt von Frankreich ist{mlang} {Paris | Berlin}.
+```
+
+Inside classic-syntax answers, write the tags with escaped closing braces,
+for example `{1:MC:={mlang de\}Zylinder{mlang\}~{mlang de\}Quader{mlang\}}`.
+The core *Multi-language content* filter's `<span lang="…" class="multilang">`
+tags also work in the question text.
+
 ---
 
 ## Import and export

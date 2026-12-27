@@ -38,6 +38,16 @@ export const KEYWORDS = [
     {kw: 'checkboxes', glossKey: 'clozekwcheckboxes'},
 ];
 
+/**
+ * Is this block content a tag of the multilang2 filter ({mlang en},
+ * {mlang other}, {mlang})? Mirrors qtype_clozemix_is_mlang_tag(): such
+ * tags are literal text, never gaps.
+ *
+ * @param {string} content block content without the braces.
+ * @returns {boolean}
+ */
+export const isMlangTag = (content) => /^\s*mlang(?:\s+[a-z0-9_,\-\s]+)?\s*$/i.test(content);
+
 /** Canonical classic type codes offered in a `{digits:` prefix. */
 export const TYPE_CODES = [
     {code: 'NUMERICAL', glossKey: 'clozetypenumerical'},
@@ -141,6 +151,11 @@ export const getBlockContext = (text, pos) => {
     }
 
     const prefix = text.slice(open + 1, pos);
+    // Inside a multilang2 tag such as {mlang en}, or typing one: not a gap.
+    const close = text.indexOf('}', pos);
+    if (/^\s*mlang\b/i.test(prefix) || (close !== -1 && isMlangTag(text.slice(open + 1, close)))) {
+        return null;
+    }
     // Classic shape: digits (optional) + ':' + optional partial type code.
     if (/^\d*:[A-Za-z]*$/.test(prefix)) {
         return {segment: 'classic-type', open, prefix};
@@ -305,7 +320,7 @@ export const diagnose = (text) => {
         }
 
         const content = text.slice(i + 1, end);
-        if (!content.includes('{')) {
+        if (!content.includes('{') && !isMlangTag(content)) {
             diagnoseBlock(content, i + 1, diags, known);
         }
         i = end;

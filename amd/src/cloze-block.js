@@ -28,6 +28,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {isMlangTag} from './cloze-context';
+
 /** Simple-syntax keywords the server accepts. */
 const SIMPLE_KEYWORDS = ['case', 'checkboxes', 'dropdown', 'horizontal', 'mc', 'num', 'sa', 'shuffled', 'vertical'];
 
@@ -195,7 +197,8 @@ export const findBlockAt = (text, from, to) => {
         if (text[i] === '{') {
             open = i;
         } else if (text[i] === '}' && open !== -1) {
-            if (from >= open && to <= i + 1 && to > open) {
+            // A multilang2 tag ({mlang en}) is text, not a gap.
+            if (from >= open && to <= i + 1 && to > open && !isMlangTag(text.slice(open + 1, i))) {
                 return {from: open, to: i + 1};
             }
             open = -1;
@@ -390,6 +393,9 @@ export const parseBlock = (block) => {
         return null;
     }
     const content = block.slice(1, -1);
+    if (isMlangTag(content)) {
+        return null;
+    }
     const classic = content.match(/^(\d*):([A-Z_]+):([\s\S]*)$/);
     if (classic && CLASSIC_CODES[classic[2]]) {
         return parseClassic(classic);
