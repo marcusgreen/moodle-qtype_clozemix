@@ -28,7 +28,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {isMlangTag} from './cloze-context';
+import {isMlangTag, readKeywordPrefix} from './cloze-context';
 
 /** Simple-syntax keywords the server accepts. */
 const SIMPLE_KEYWORDS = ['case', 'checkboxes', 'dropdown', 'horizontal', 'mc', 'num', 'sa', 'shuffled', 'vertical'];
@@ -220,6 +220,8 @@ export const newModel = (firstAnswer = '') => ({
     shuffle: false,
     usecase: false,
     marks: '1',
+    size: '',
+    placeholder: '',
     answers: [
         {answer: firstAnswer, grade: '100', customgrade: '', feedback: '', tolerance: ''},
         {answer: '', grade: '0', customgrade: '', feedback: '', tolerance: ''},
@@ -245,6 +247,8 @@ const parseClassic = (classic) => {
         shuffle: !!code.shuffle,
         usecase: !!code.usecase,
         marks: classic[1] === '' ? '1' : classic[1],
+        size: '',
+        placeholder: '',
         answers: [],
     };
     for (const item of splitUnescaped(classic[3], '~')) {
@@ -293,16 +297,18 @@ const parseSimple = (content) => {
         content = content.slice(mark[0].length).trim();
     }
     let keywords = [];
-    const kw = content.match(/^([a-z]+(?:\s+[a-z]+)*)\s*:([\s\S]*)$/i);
-    if (kw) {
-        const words = kw[1].toLowerCase().split(/\s+/);
-        if (words.some(w => SIMPLE_KEYWORDS.includes(w))) {
-            if (words.some(w => !SIMPLE_KEYWORDS.includes(w)) || new Set(words).size !== words.length) {
-                return null;
-            }
-            keywords = words;
-            content = kw[2].trim();
+    let size = '';
+    let placeholder = '';
+    const prefix = readKeywordPrefix(content);
+    if (prefix) {
+        const words = prefix.words.map(w => w.word);
+        if (prefix.error || words.some(w => !SIMPLE_KEYWORDS.includes(w)) || new Set(words).size !== words.length) {
+            return null;
         }
+        keywords = words;
+        size = prefix.size ? String(prefix.size.value) : '';
+        placeholder = prefix.placeholder ? prefix.placeholder.text : '';
+        content = content.slice(prefix.restOffset).trim();
     }
     const items = splitUnescaped(content, '|').map(item => item.trim());
     if (items.some(item => item === '')) {
@@ -378,6 +384,8 @@ const parseSimple = (content) => {
         shuffle: has('shuffled'),
         usecase: has('case'),
         marks,
+        size,
+        placeholder,
         answers,
     };
 };
@@ -412,6 +420,23 @@ export const parseBlock = (block) => {
 const usedAnswers = (model) => model.answers.filter(row => row.answer.trim() !== '' || row.feedback.trim() !== '');
 
 /**
+ * Does the gap width apply to this gap? Only text boxes have a width.
+ *
+ * @param {Object} model
+ * @returns {boolean}
+ */
+export const sizeApplies = (model) => model.type === 'sa' || model.type === 'num';
+
+/**
+ * Does placeholder text apply to this gap? Text boxes, and drop-downs (as
+ * the label of the empty option); not radio buttons or checkboxes.
+ *
+ * @param {Object} model
+ * @returns {boolean}
+ */
+export const placeholderApplies = (model) => sizeApplies(model) || (model.type === 'mc' && model.layout === 'dropdown');
+
+/**
  * Check a model. Error codes map to lang strings `clozedlgerr<code>`.
  *
  * @param {Object} model
@@ -428,6 +453,17 @@ export const validateModel = (model) => {
 
     if (!/^\d+$/.test(String(model.marks).trim())) {
         errors.add('marks');
+    }
+    const size = sizeApplies(model) ? String(model.size ?? '').trim() : '';
+    const placeholder = placeholderApplies(model) ? String(model.placeholder ?? '').trim() : '';
+    if (size !== '' && !(/^\d+$/.test(size) && Number(size) >= 1 && Number(size) <= 100)) {
+        errors.add('size');
+    }
+    if (placeholder !== '' && ([...placeholder].length > 100 || /[{}]/.test(placeholder))) {
+        errors.add('placeholder');
+    }
+    if (model.syntax === 'classic' && (size !== '' || placeholder !== '')) {
+        errors.add('classicdisplay');
     }
     let used = 0;
     let correct = 0;
@@ -545,6 +581,14 @@ const serialiseSimple = (model, rows) => {
         head.push(marks + ' pts');
     }
     head.push(...keywords);
+    const size = String(model.size ?? '').trim();
+    if (sizeApplies(model) && size !== '') {
+        head.push('size ' + size);
+    }
+    const placeholder = String(model.placeholder ?? '').trim();
+    if (placeholderApplies(model) && placeholder !== '') {
+        head.push('placeholder "' + placeholder.replace(/"/g, '\\"') + '"');
+    }
     return '{' + (head.length ? head.join(' ') + ': ' : '') + items.join(' | ') + '}';
 };
 

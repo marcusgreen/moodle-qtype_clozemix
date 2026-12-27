@@ -41,6 +41,8 @@ mixed in one question.
   is detected automatically.
 - **Readable keywords** when you need them: `{2 pts shuffled vertical: A | B | C}`,
   `{sa case: Paris}`, `{checkboxes: =Apple | =Banana | Burger}`.
+- **Placeholder text and gap width**: `{placeholder "one word": Paris}` shows
+  a hint in the empty box, and `{size 20: Paris}` sets its width.
 - **Full classic Cloze compatibility**: existing `{1:MC:=A~B}` questions,
   imports and exports keep working.
 - **Source editor** (CodeMirror 6) that you switch to from the normal

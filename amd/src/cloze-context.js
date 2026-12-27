@@ -38,6 +38,12 @@ export const KEYWORDS = [
     {kw: 'checkboxes', glossKey: 'clozekwcheckboxes'},
 ];
 
+/** Keywords that take a value: the gap width and the placeholder text. */
+export const VALUE_KEYWORDS = [
+    {kw: 'size', glossKey: 'clozekwsize', snippet: 'size ${1:20}: '},
+    {kw: 'placeholder', glossKey: 'clozekwplaceholder', snippet: 'placeholder "${1:one word}": '},
+];
+
 /**
  * Is this block content a tag of the multilang2 filter ({mlang en},
  * {mlang other}, {mlang})? Mirrors qtype_clozemix_is_mlang_tag(): such
@@ -47,6 +53,9 @@ export const KEYWORDS = [
  * @returns {boolean}
  */
 export const isMlangTag = (content) => /^\s*mlang(?:\s+[a-z0-9_,\-\s]+)?\s*$/i.test(content);
+
+/** Simple-syntax keywords as a set, for lookups. */
+const KNOWN_WORDS = new Set(KEYWORDS.map(k => k.kw));
 
 /** Canonical classic type codes offered in a `{digits:` prefix. */
 export const TYPE_CODES = [
@@ -98,6 +107,7 @@ export const GLOSS_KEYS = [
     ...TYPE_CODES.map(c => c.glossKey),
     ...TEMPLATES.map(t => t.glossKey),
     ...ANSWER_OPTIONS.map(o => o.glossKey),
+    ...VALUE_KEYWORDS.map(k => k.glossKey),
     'clozekwpts',
 ];
 
@@ -160,11 +170,17 @@ export const getBlockContext = (text, pos) => {
     if (/^\d*:[A-Za-z]*$/.test(prefix)) {
         return {segment: 'classic-type', open, prefix};
     }
+    // Placeholder text may contain ':' or '|', so judge the prefix without
+    // it. While the cursor is inside the quotes, no suggestions apply.
+    const bare = prefix.replace(/placeholder\s*(?:"(?:[^"\\]|\\.)*"|“[^”]*”)/gi, 'placeholder');
+    if (/placeholder\s*(?:"|“)/i.test(bare)) {
+        return null;
+    }
     // Any other ':' means the mark/keyword segment is finished (or an answer
     // such as a time 10:30 contains one) — the cursor is in the answers.
     // A separator also means answers have begun (bare '{Paris | …' blocks
     // have no keyword segment at all).
-    if (prefix.includes(':') || /(?<!\\)[|~]/.test(prefix)) {
+    if (bare.includes(':') || /(?<!\\)[|~]/.test(bare)) {
         return {segment: 'answers', open, prefix};
     }
     return {segment: 'prefix', open, prefix};
@@ -228,6 +244,9 @@ export const getCompletions = (text, pos) => {
                 ...KEYWORDS.map(k => ({
                     label: k.kw, type: 'keyword', glossKey: k.glossKey, insert: k.kw + ': ',
                 })),
+                ...VALUE_KEYWORDS.map(k => ({
+                    label: k.kw, type: 'keyword', glossKey: k.glossKey, snippet: k.snippet,
+                })),
             ],
         };
     }
@@ -276,7 +295,7 @@ export const hoverInfo = (text, pos) => {
     if (word === 'pts' || word === 'points') {
         return {from: start, to: end, glossKey: 'clozekwpts'};
     }
-    const kw = KEYWORDS.find(k => k.kw === word.toLowerCase());
+    const kw = [...KEYWORDS, ...VALUE_KEYWORDS].find(k => k.kw === word.toLowerCase());
     if (kw) {
         return {from: start, to: end, glossKey: kw.glossKey};
     }
@@ -285,6 +304,66 @@ export const hoverInfo = (text, pos) => {
         return {from: start, to: end, glossKey: code.glossKey};
     }
     return null;
+};
+
+/**
+ * Read the keyword prefix of a simple block: the words before the ":" that
+ * ends it, including "size N" and "placeholder "..."". Mirrors the server's
+ * qtype_clozemix_read_keyword_prefix(), and also records where each part is
+ * so diagnostics can underline it.
+ *
+ * @param {string} content block content after the optional mark.
+ * @returns {Object|null} null when there is no keyword prefix; otherwise
+ *     {words: [{word, from, to}], size: {value, from, to}|null,
+ *     placeholder: {text, from, to}|null, restOffset, error: {key, from, to}|null}.
+ */
+export const readKeywordPrefix = (content) => {
+    const words = [];
+    const sizes = [];
+    const placeholders = [];
+    let pos = content.match(/^\s*/)[0].length;
+    for (;;) {
+        const rest = content.slice(pos);
+        let m;
+        if ((m = rest.match(/^size\s+(\d+)\b/i))) {
+            sizes.push({value: Number(m[1]), from: pos, to: pos + m[0].length});
+        } else if ((m = rest.match(/^placeholder\s*(?:"((?:[^"\\]|\\.)*)"|“([^”]*)”|&quot;([\s\S]*?)&quot;)/i))) {
+            const raw = (m[1] ?? '') + (m[2] ?? '') + (m[3] ?? '');
+            placeholders.push({text: raw.replace(/\\"/g, '"'), from: pos, to: pos + m[0].length});
+        } else if ((m = rest.match(/^placeholder\s*(?:"|“|&quot;)/i))) {
+            return {words, size: null, placeholder: null, restOffset: content.length,
+                error: {key: 'clozeerrplaceholder', from: pos, to: content.length}};
+        } else if ((m = rest.match(/^[a-z]+/i))) {
+            words.push({word: m[0].toLowerCase(), from: pos, to: pos + m[0].length});
+        } else {
+            return null;
+        }
+        pos += m[0].length;
+        pos += content.slice(pos).match(/^\s*/)[0].length;
+        if (pos >= content.length) {
+            return null;
+        }
+        if (content[pos] === ':') {
+            pos++;
+            break;
+        }
+    }
+    if (!sizes.length && !placeholders.length && !words.some(w => KNOWN_WORDS.has(w.word))) {
+        return null;
+    }
+    let error = null;
+    if (sizes.length > 1 || placeholders.length > 1) {
+        const second = sizes.length > 1 ? sizes[1] : placeholders[1];
+        error = {key: 'clozeerrconflict', from: second.from, to: second.to};
+    } else if (sizes.length && (sizes[0].value < 1 || sizes[0].value > 100)) {
+        error = {key: 'clozeerrsize', from: sizes[0].from, to: sizes[0].to};
+    } else if (placeholders.length) {
+        const text = placeholders[0].text.replace(/<[^>]*>/g, '').trim();
+        if (text === '' || [...text].length > 100) {
+            error = {key: 'clozeerrplaceholder', from: placeholders[0].from, to: placeholders[0].to};
+        }
+    }
+    return {words, size: sizes[0] || null, placeholder: placeholders[0] || null, restOffset: pos, error};
 };
 
 /**
@@ -368,35 +447,37 @@ const diagnoseBlock = (content, base, diags, known) => {
             offset += mark[0].length;
             rest = rest.slice(mark[0].length);
         }
-        const kwMatch = rest.match(/^([A-Za-z]+(?:\s+[A-Za-z]+)*)\s*:\s*([\s\S]*)$/);
-        if (kwMatch) {
-            const words = kwMatch[1].toLowerCase().split(/\s+/);
-            if (words.some(w => known.has(w))) {
-                const kwText = kwMatch[1];
-                const unknown = words.filter(w => !known.has(w));
-                if (unknown.length) {
-                    // Range of the first unknown word.
-                    let idx = 0;
-                    for (const w of kwText.split(/\s+/)) {
-                        const at = kwText.indexOf(w, idx);
-                        if (!known.has(w.toLowerCase())) {
-                            diags.push({from: base + offset + at, to: base + offset + at + w.length,
-                                key: 'clozeerrunknownkw', severity: 'error'});
-                            break;
-                        }
-                        idx = at + w.length;
-                    }
-                }
-                const dup = words.length !== new Set(words).size;
-                const layouts = words.filter(w => ['dropdown', 'vertical', 'horizontal'].includes(w)).length;
-                const typeHints = words.filter(w => ['sa', 'num', 'mc'].includes(w)).length;
-                if (dup || layouts > 1 || typeHints > 1 || (words.includes('mc') && words.includes('checkboxes'))) {
-                    diags.push({from: base + offset, to: base + offset + kwText.length,
-                        key: 'clozeerrconflict', severity: 'error'});
-                }
-                answersOffset = offset + kwMatch[0].length - kwMatch[2].length;
-                answersPart = kwMatch[2];
+        const prefix = readKeywordPrefix(rest);
+        if (prefix && prefix.error) {
+            diags.push({from: base + offset + prefix.error.from, to: base + offset + prefix.error.to,
+                key: prefix.error.key, severity: 'error'});
+            return;
+        }
+        if (prefix) {
+            const at = (part) => ({from: base + offset + part.from, to: base + offset + part.to});
+            const words = prefix.words.map(w => w.word);
+            const unknown = prefix.words.find(w => !known.has(w.word));
+            if (unknown) {
+                diags.push({...at(unknown), key: 'clozeerrunknownkw', severity: 'error'});
             }
+            const dup = words.length !== new Set(words).size;
+            const layouts = words.filter(w => ['dropdown', 'vertical', 'horizontal'].includes(w)).length;
+            const typeHints = words.filter(w => ['sa', 'num', 'mc'].includes(w)).length;
+            if (dup || layouts > 1 || typeHints > 1 || (words.includes('mc') && words.includes('checkboxes'))) {
+                diags.push({from: base + offset, to: base + offset + prefix.restOffset - 1,
+                    key: 'clozeerrconflict', severity: 'error'});
+            }
+            // Width only applies to text boxes; placeholder text needs a box
+            // or a drop-down, so not radio buttons or checkboxes.
+            const choice = ['mc', 'checkboxes', 'dropdown', 'vertical', 'horizontal', 'shuffled'];
+            if (prefix.size && words.some(w => choice.includes(w))) {
+                diags.push({...at(prefix.size), key: 'clozeerrconflict', severity: 'error'});
+            }
+            if (prefix.placeholder && words.some(w => ['vertical', 'horizontal', 'checkboxes'].includes(w))) {
+                diags.push({...at(prefix.placeholder), key: 'clozeerrconflict', severity: 'error'});
+            }
+            answersOffset = offset + prefix.restOffset;
+            answersPart = rest.slice(prefix.restOffset);
         }
     }
 

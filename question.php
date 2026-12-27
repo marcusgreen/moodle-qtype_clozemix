@@ -45,6 +45,12 @@ class qtype_clozemix_question extends question_graded_automatically_with_countba
     public $subquestions = array();
 
     /**
+     * @var array gap number => ['size' => ?int, 'placeholder' => ?string], the
+     *      gap width and placeholder text written in each gap's block.
+     */
+    public $gapdisplay = [];
+
+    /**
      * @var array place number => insex in the $subquestions array. Places are
      * numbered from 1.
      */

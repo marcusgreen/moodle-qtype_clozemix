@@ -60,6 +60,7 @@ import {findBlockAt} from './cloze-block';
 const DIAG_KEYS = [
     'clozeerrunclosed', 'clozeerrtypecode', 'clozeerrunknownkw',
     'clozeerrconflict', 'clozeerremptyanswer', 'clozeerrcommas',
+    'clozeerrsize', 'clozeerrplaceholder',
 ];
 
 /** English fallbacks, used if the lang strings cannot be loaded. */
@@ -74,6 +75,8 @@ const FALLBACKS = {
     clozekwhorizontal: 'Horizontal list of choices',
     clozekwcheckboxes: 'Multi-response: several answers can be selected',
     clozekwpts: 'Marks for this sub-question (e.g. 2 pts:)',
+    clozekwsize: 'Width of the answer box in characters, e.g. size 20 (text and numerical gaps)',
+    clozekwplaceholder: 'Hint text shown in the empty answer box, e.g. placeholder "one word"',
     clozetypenumerical: 'Classic: numerical',
     clozetypesa: 'Classic: short answer',
     clozetypesac: 'Classic: short answer, case-sensitive',
@@ -105,6 +108,8 @@ const FALLBACKS = {
         + 'or ~ (classic syntax).',
     clozeerrconflict: 'Conflicting or duplicated keywords.',
     clozeerremptyanswer: 'Empty answer.',
+    clozeerrsize: 'The gap width (size) must be a whole number from 1 to 100.',
+    clozeerrplaceholder: 'Placeholder text needs closing double quotes and 1 to 100 characters.',
     clozesourceeditor: 'Cloze source editor (CodeMirror)',
     clozehtmleditor: 'Rich-text (HTML) editor',
     clozedlginsertgap: 'Insert gap',

@@ -284,6 +284,8 @@ class qtype_clozemix extends question_type {
             }
             $question->subquestions[$key] = question_bank::make_question($subqdata);
             $question->subquestions[$key]->defaultmark = $subqdata->defaultmark;
+            // Gap width and placeholder text are read back from the block text.
+            $question->gapdisplay[$key] = qtype_clozemix_parse_gap_display($subqdata->questiontext);
             if (isset($subqdata->options->layout)) {
                 $question->subquestions[$key]->layout = $subqdata->options->layout;
             }
@@ -833,27 +835,30 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
 
     // Optional keywords: one or more keywords followed by ":". Keywords are
     // matched case-insensitively, so {SA: ...}, {Sa: ...} and {sa: ...} are
-    // equivalent.
+    // equivalent. "size N" and "placeholder "..."" are keywords with values.
     $keywords = [];
-    if (preg_match('/^([a-z]+(?:\s+[a-z]+)*)\s*:(.*)$/is', $content, $match)) {
-        $words = array_map('strtolower', preg_split('/\s+/', $match[1]));
-        $known = array_intersect($words, CLOZEMIX_SIMPLE_KEYWORDS);
-        if (!empty($known)) {
-            // The prefix contains at least one known keyword, so it is a
-            // keyword attempt; unknown words are a syntax error (silently
-            // treating it as a plain answer would change the question).
-            $unknown = array_diff($words, CLOZEMIX_SIMPLE_KEYWORDS);
-            if (!empty($unknown)) {
-                $error = get_string('simpleunknownkeyword', 'qtype_clozemix', reset($unknown));
-                return false;
-            }
-            if (count(array_unique($words)) !== count($words)) {
-                $error = get_string('simpleconflictingkeywords', 'qtype_clozemix', implode(', ', $words));
-                return false;
-            }
-            $keywords = $words;
-            $content = trim($match[2]);
+    $display = ['size' => null, 'placeholder' => null];
+    $prefix = qtype_clozemix_read_keyword_prefix($content, $error);
+    if ($error !== null) {
+        return false;
+    }
+    if ($prefix !== null) {
+        $words = $prefix['words'];
+        // The prefix contains at least one known keyword, so it is a
+        // keyword attempt; unknown words are a syntax error (silently
+        // treating it as a plain answer would change the question).
+        $unknown = array_diff($words, CLOZEMIX_SIMPLE_KEYWORDS);
+        if (!empty($unknown)) {
+            $error = get_string('simpleunknownkeyword', 'qtype_clozemix', reset($unknown));
+            return false;
         }
+        if (count(array_unique($words)) !== count($words)) {
+            $error = get_string('simpleconflictingkeywords', 'qtype_clozemix', implode(', ', $words));
+            return false;
+        }
+        $keywords = $words;
+        $display = ['size' => $prefix['size'], 'placeholder' => $prefix['placeholder']];
+        $content = trim($prefix['rest']);
     }
     if ($content === '') {
         $error = get_string('simplebadblock', 'qtype_clozemix', $block);
@@ -954,6 +959,7 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
     // Validate the keywords against the resulting question type.
     $layoutcount = count(array_intersect($keywords, ['dropdown', 'vertical', 'horizontal']));
     $typehints = array_intersect($keywords, ['sa', 'num', 'mc']);
+    $noboxwords = ['vertical', 'horizontal', 'checkboxes'];
     $conflict = null;
     if (count($typehints) > 1) {
         $conflict = implode(', ', $typehints);
@@ -965,6 +971,12 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
         $conflict = 'case';
     } else if (($haskeyword('shuffled') || $layoutcount > 0 || $haskeyword('checkboxes')) && $qtype !== 'multichoice') {
         $conflict = implode(', ', array_intersect($keywords, ['shuffled', 'dropdown', 'vertical', 'horizontal', 'checkboxes']));
+    } else if ($display['size'] !== null && $qtype === 'multichoice') {
+        // Width applies to text boxes only.
+        $conflict = implode(', ', array_merge(['size'], $typehints ?: ['mc']));
+    } else if ($display['placeholder'] !== null && $qtype === 'multichoice' && ($nobox = array_intersect($keywords, $noboxwords))) {
+        // Radio buttons and checkboxes have no box to show the text in.
+        $conflict = implode(', ', array_merge(['placeholder'], $nobox));
     }
     if ($conflict !== null) {
         $error = get_string('simpleconflictingkeywords', 'qtype_clozemix', $conflict);
@@ -1084,6 +1096,99 @@ function qtype_clozemix_parse_simple_block(string $block, ?stdClass &$wrapped, ?
  */
 function qtype_clozemix_is_mlang_tag(string $content): bool {
     return (bool)preg_match('/^\s*mlang(?:\s+[a-z0-9_,\-\s]+)?\s*$/i', $content);
+}
+
+/**
+ * Read the keyword prefix of a simple-syntax block: the words before the ":"
+ * that ends it, including the value keywords "size N" and "placeholder "...""
+ * (the text may also be in curly quotes or &quot;).
+ *
+ * "size" and "placeholder" only count as keywords when they are followed by
+ * a number or quoted text, so older answers such as {Size: Large | Small}
+ * still read as plain answers.
+ *
+ * @param string $content block content after the optional mark.
+ * @param string|null $error set when the prefix is clearly a keyword attempt
+ *     but a value is invalid.
+ * @return array|null ['words' => string[], 'size' => ?int, 'placeholder' => ?string, 'rest' => string],
+ *     or null when the content has no keyword prefix.
+ */
+function qtype_clozemix_read_keyword_prefix(string $content, ?string &$error): ?array {
+    $error = null;
+    $words = [];
+    $sizes = [];
+    $placeholders = [];
+    $rest = ltrim($content);
+    while (true) {
+        if (preg_match('/^size\s+(\d+)\b/i', $rest, $match)) {
+            $sizes[] = (int)$match[1];
+        } else if (preg_match('/^placeholder\s*(?:"((?:[^"\\\\]|\\\\.)*)"|“([^”]*)”|&quot;(.*?)&quot;)/isu', $rest, $match)) {
+            $raw = ($match[1] ?? '') . ($match[2] ?? '') . ($match[3] ?? '');
+            $placeholders[] = str_replace('\"', '"', $raw);
+        } else if (preg_match('/^placeholder\s*(?:"|“|&quot;)/iu', $rest)) {
+            $error = get_string('simplebadplaceholder', 'qtype_clozemix');
+            return null;
+        } else if (preg_match('/^[a-z]+/i', $rest, $match)) {
+            $words[] = strtolower($match[0]);
+        } else {
+            return null;
+        }
+        $rest = ltrim(substr($rest, strlen($match[0])));
+        if ($rest === '') {
+            return null;
+        }
+        if ($rest[0] === ':') {
+            $rest = substr($rest, 1);
+            break;
+        }
+    }
+
+    if (!$sizes && !$placeholders && !array_intersect($words, CLOZEMIX_SIMPLE_KEYWORDS)) {
+        // Not a keyword attempt: the whole content is an answer such as "Note: x".
+        return null;
+    }
+    if (count($sizes) > 1 || count($placeholders) > 1) {
+        $repeated = count($sizes) > 1 ? 'size, size' : 'placeholder, placeholder';
+        $error = get_string('simpleconflictingkeywords', 'qtype_clozemix', $repeated);
+        return null;
+    }
+
+    $size = $sizes[0] ?? null;
+    if ($size !== null && ($size < 1 || $size > 100)) {
+        $error = get_string('simplebadsize', 'qtype_clozemix');
+        return null;
+    }
+    $placeholder = null;
+    if ($placeholders) {
+        $placeholder = html_entity_decode(strip_tags($placeholders[0]), ENT_QUOTES, 'UTF-8');
+        $placeholder = trim(preg_replace('/\s+/u', ' ', $placeholder));
+        if ($placeholder === '' || core_text::strlen($placeholder) > 100) {
+            $error = get_string('simplebadplaceholder', 'qtype_clozemix');
+            return null;
+        }
+    }
+    return ['words' => $words, 'size' => $size, 'placeholder' => $placeholder, 'rest' => $rest];
+}
+
+/**
+ * The display options (gap width and placeholder text) written in a gap's
+ * block. Classic blocks and blocks without these keywords give nulls.
+ *
+ * @param string $block the block, including the surrounding braces.
+ * @return array ['size' => ?int, 'placeholder' => ?string]
+ */
+function qtype_clozemix_parse_gap_display(string $block): array {
+    $none = ['size' => null, 'placeholder' => null];
+    $content = trim(substr($block, 1, -1));
+    if ($content === '' || preg_match('/^\d*:[A-Z_]+:/', $content)) {
+        return $none;
+    }
+    $content = preg_replace('/^\d+\s+(?:pts|points)(?:\s*:\s*)?/i', '', $content);
+    $prefix = qtype_clozemix_read_keyword_prefix($content, $error);
+    if ($prefix === null) {
+        return $none;
+    }
+    return ['size' => $prefix['size'], 'placeholder' => $prefix['placeholder']];
 }
 
 /**

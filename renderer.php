@@ -152,6 +152,17 @@ abstract class qtype_clozemix_subq_renderer_base extends qtype_renderer {
             question_graded_automatically $subq);
 
     /**
+     * The gap width and placeholder text written in a gap's block.
+     *
+     * @param question_attempt $qa the question attempt.
+     * @param int $index the gap number.
+     * @return array ['size' => ?int, 'placeholder' => ?string]
+     */
+    protected function gap_display(question_attempt $qa, $index): array {
+        return $qa->get_question()->gapdisplay[$index] ?? ['size' => null, 'placeholder' => null];
+    }
+
+    /**
      * Render the feedback pop-up contents.
      *
      * @param question_graded_automatically $subq the subquestion.
@@ -295,13 +306,22 @@ class qtype_clozemix_textfield_renderer extends qtype_clozemix_subq_renderer_bas
             }
         }
 
-        // Work out a good input field size.
-        $size = max(1, core_text::strlen(trim($response ?? '')) + 1);
-        foreach ($subq->answers as $ans) {
-            $size = max($size, core_text::strlen(trim($ans->answer)));
+        // Work out a good input field size. A width set with "size N" is used
+        // exactly; otherwise the box fits the answers, and any placeholder text.
+        $display = $this->gap_display($qa, $index);
+        if ($display['size'] !== null) {
+            $size = $display['size'];
+        } else {
+            $size = max(1, core_text::strlen(trim($response ?? '')) + 1);
+            foreach ($subq->answers as $ans) {
+                $size = max($size, core_text::strlen(trim($ans->answer)));
+            }
+            $size = min(60, round($size + rand(0, (int)($size * 0.15))));
+            // The rand bit is to make guessing harder.
+            if ($display['placeholder'] !== null) {
+                $size = max($size, min(100, core_text::strlen($display['placeholder']) + 1));
+            }
         }
-        $size = min(60, round($size + rand(0, (int)($size * 0.15))));
-        // The rand bit is to make guessing harder.
 
         $inputattributes = array(
             'type' => 'text',
@@ -311,6 +331,9 @@ class qtype_clozemix_textfield_renderer extends qtype_clozemix_subq_renderer_bas
             'size' => $size,
             'class' => 'form-control d-inline mb-1',
         );
+        if ($display['placeholder'] !== null) {
+            $inputattributes['placeholder'] = $display['placeholder'];
+        }
         if ($options->readonly) {
             $inputattributes['readonly'] = 'readonly';
         }
@@ -388,8 +411,11 @@ class qtype_clozemix_multichoice_inline_renderer
             $inputattributes['class'] .= $this->feedback_class($matchinganswer->fraction);
             $feedbackimg = $this->feedback_image($matchinganswer->fraction);
         }
-        $select = html_writer::select($choices, $qa->get_qt_field_name($fieldname),
-                $response, array('' => '&nbsp;'), $inputattributes);
+        // The empty first option shows the gap's placeholder text, if any.
+        $placeholder = $this->gap_display($qa, $index)['placeholder'];
+        $nothing = $placeholder !== null ? ['' => s($placeholder)] : ['' => '&nbsp;'];
+        $fieldfullname = $qa->get_qt_field_name($fieldname);
+        $select = html_writer::select($choices, $fieldfullname, $response, $nothing, $inputattributes);
 
         $order = $subq->get_order($qa);
         $correctresponses = $subq->get_correct_response();

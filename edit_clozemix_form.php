@@ -221,6 +221,20 @@ class qtype_clozemix_edit_form extends question_edit_form {
                 $mform->setDefault('sub_'.$sub.'_defaultmark',
                         $this->questiondisplay->options->questions[$sub]->defaultmark);
 
+                // Gap width and placeholder text, when the block sets them.
+                $display = qtype_clozemix_parse_gap_display(
+                    $this->questiondisplay->options->questions[$sub]->questiontext['text'] ?? ''
+                );
+                if ($display['size'] !== null) {
+                    $label = get_string('clozegapwidth', 'qtype_clozemix');
+                    $value = get_string('clozegapwidthchars', 'qtype_clozemix', $display['size']);
+                    $mform->addElement('static', 'sub_' . $sub . '_size', $label, $value);
+                }
+                if ($display['placeholder'] !== null) {
+                    $label = get_string('clozeplaceholder', 'qtype_clozemix');
+                    $mform->addElement('static', 'sub_' . $sub . '_placeholder', $label, s($display['placeholder']));
+                }
+
                 if ($this->questiondisplay->options->questions[$sub]->qtype == 'shortanswer') {
                     $mform->addElement('static', 'sub_'.$sub.'_usecase',
                             get_string('casesensitive', 'qtype_shortanswer'));

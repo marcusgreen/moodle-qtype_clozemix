@@ -998,6 +998,86 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
+     * Blocks using the gap width and placeholder keywords.
+     *
+     * @return array block => [expected qtype or null if invalid, size, placeholder, error fragment]
+     */
+    public static function gap_display_provider(): array {
+        return [
+            'placeholder' => ['{placeholder "one word": Paris}', 'shortanswer', null, 'one word', ''],
+            'size' => ['{size 20: Paris}', 'shortanswer', 20, null, ''],
+            'both with mark' => ['{2 pts size 8 placeholder "2 d.p.": 3.14 ±0.005}', 'numerical', 8, '2 d.p.', ''],
+            'colon in text' => ['{placeholder "Time: hh:mm": 10:30}', 'shortanswer', null, 'Time: hh:mm', ''],
+            'escaped quote' => ['{placeholder "say \"hi\"": hi}', 'shortanswer', null, 'say "hi"', ''],
+            'curly quotes' => ['{placeholder “curly”: Paris}', 'shortanswer', null, 'curly', ''],
+            'html entity quotes' => ['{placeholder &quot;ent&quot;: Paris}', 'shortanswer', null, 'ent', ''],
+            'drop-down' => ['{placeholder "Choose": Paris | Berlin}', 'multichoice', null, 'Choose', ''],
+            'old answer starting Size' => ['{Size: Large | Small}', 'multichoice', null, null, ''],
+            'size 0' => ['{size 0: Paris}', null, null, null, 'from 1 to 100'],
+            'size 101' => ['{size 101: Paris}', null, null, null, 'from 1 to 100'],
+            'empty placeholder' => ['{placeholder "": Paris}', null, null, null, 'double quotes'],
+            'unclosed placeholder' => ['{placeholder "abc: Paris}', null, null, null, 'double quotes'],
+            'size on choices' => ['{size 5: Paris | Berlin}', null, null, null, 'size, mc'],
+            'placeholder on radio buttons' => ['{vertical placeholder "x": A | B}', null, null, null, 'placeholder, vertical'],
+            'placeholder on checkboxes' => ['{checkboxes placeholder "x": =A | B}', null, null, null, 'placeholder, checkboxes'],
+            'size twice' => ['{size 5 size 6: x}', null, null, null, 'size, size'],
+            'size without number' => ['{sa size: x}', null, null, null, 'Unknown keyword "size"'],
+        ];
+    }
+
+    /**
+     * The gap width and placeholder keywords are parsed and validated.
+     *
+     * @param string $block the block.
+     * @param string|null $qtype expected sub-question type, or null if the block is invalid.
+     * @param int|null $size expected width.
+     * @param string|null $placeholder expected placeholder text.
+     * @param string $error expected fragment of the error message.
+     */
+    #[DataProvider('gap_display_provider')]
+    public function test_gap_display_keywords(
+        string $block,
+        ?string $qtype,
+        ?int $size,
+        ?string $placeholder,
+        string $error
+    ): void {
+        $ok = qtype_clozemix_parse_simple_block($block, $wrapped, $message);
+        if ($qtype === null) {
+            $this->assertFalse($ok);
+            $this->assertStringContainsString($error, (string)$message);
+            return;
+        }
+        $this->assertTrue($ok, (string)$message);
+        $this->assertSame($qtype, $wrapped->qtype);
+        $this->assertSame(['size' => $size, 'placeholder' => $placeholder], qtype_clozemix_parse_gap_display($block));
+    }
+
+    /**
+     * Gap width and placeholder text are read back from the saved block text
+     * when the question is loaded.
+     */
+    public function test_gap_display_loaded_with_question(): void {
+        $this->resetAfterTest();
+        /** @var \core_question_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category([]);
+        $saved = $generator->create_question('clozemix', 'twosubq', [
+            'category' => $category->id,
+            'questiontext' => ['text' => 'City: {size 12 placeholder "one word": Paris}, pick: '
+                . '{placeholder "Choose": Rome | Oslo} and {1:SA:=Owl}.', 'format' => FORMAT_HTML],
+        ]);
+
+        $question = question_bank::load_question($saved->id);
+
+        $this->assertSame([
+            1 => ['size' => 12, 'placeholder' => 'one word'],
+            2 => ['size' => null, 'placeholder' => 'Choose'],
+            3 => ['size' => null, 'placeholder' => null],
+        ], $question->gapdisplay);
+    }
+
+    /**
      * Tags of the multilang2 filter ({mlang en} ... {mlang}) are literal text,
      * not gaps, both in the question text and inside classic answers.
      */

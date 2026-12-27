@@ -26,6 +26,12 @@
     * layouts - Layouts for the selected type [{value, label, selected}].
     * syntaxes - Output syntaxes [{value, label, selected}].
     * marks - Marks for the sub-question.
+    * size - Gap width in characters ('' for automatic).
+    * placeholder - Placeholder text shown in the empty gap.
+    * showsize - Gap width applies (short answer and numerical).
+    * showplaceholder - Placeholder text applies (text gaps and drop-downs).
+    * sizeerror - Gap width is invalid.
+    * placeholdererror - Placeholder text is invalid.
     * ischoice - Multiple choice or multi-response selected.
     * issa - Short answer selected.
     * isnum - Numerical selected.
@@ -45,6 +51,10 @@
         "layouts": [{"value": "dropdown", "label": "Drop-down menu", "selected": true}],
         "syntaxes": [{"value": "simple", "label": "Simple", "selected": true}],
         "marks": "1",
+        "size": "",
+        "placeholder": "Choose a capital",
+        "showsize": false,
+        "showplaceholder": true,
         "ischoice": true,
         "shuffle": false,
         "errors": [],
@@ -97,6 +107,23 @@
         </div>
         {{/issa}}
     </div>
+    {{#showplaceholder}}
+    <div class="row g-2 mb-3">
+        {{#showsize}}
+        <div class="col-sm-3">
+            <label class="form-label" for="{{uniqid}}_size">{{#str}} clozegapwidth, qtype_clozemix {{/str}}</label>
+            <input type="text" inputmode="numeric" class="form-control{{#sizeerror}} is-invalid{{/sizeerror}}"
+                id="{{uniqid}}_size" name="size" value="{{size}}" size="3"
+                placeholder="{{#str}} clozedlgauto, qtype_clozemix {{/str}}">
+        </div>
+        {{/showsize}}
+        <div class="col-sm-9">
+            <label class="form-label" for="{{uniqid}}_placeholder">{{#str}} clozeplaceholder, qtype_clozemix {{/str}}</label>
+            <input type="text" class="form-control{{#placeholdererror}} is-invalid{{/placeholdererror}}"
+                id="{{uniqid}}_placeholder" name="placeholder" value="{{placeholder}}" maxlength="100">
+        </div>
+    </div>
+    {{/showplaceholder}}
 
     <ol class="list-unstyled mb-2" data-region="answers">
         {{#answers}}

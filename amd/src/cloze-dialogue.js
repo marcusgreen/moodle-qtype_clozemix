@@ -30,7 +30,9 @@ import ModalEvents from 'core/modal_events';
 import Notification from 'core/notification';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
-import {findBlockAt, newModel, parseBlock, serialiseBlock, validateModel} from './cloze-block';
+import {
+    findBlockAt, newModel, parseBlock, placeholderApplies, serialiseBlock, sizeApplies, validateModel,
+} from './cloze-block';
 
 /** Lang keys used by the dialogue outside the template. */
 const KEYS = [
@@ -41,7 +43,7 @@ const KEYS = [
     'clozedlgcorrect', 'clozedlghalf', 'clozedlgincorrect', 'clozedlgcustom',
     'clozedlgerrmarks', 'clozedlgerremptyanswer', 'clozedlgerrgrade', 'clozedlgerrnumeric',
     'clozedlgerrtolerance', 'clozedlgerrbrace', 'clozedlgerrnoanswers', 'clozedlgerrtwochoices',
-    'clozedlgerrnocorrect',
+    'clozedlgerrnocorrect', 'clozedlgerrsize', 'clozedlgerrplaceholder', 'clozedlgerrclassicdisplay',
 ];
 
 /** @type {Promise<Object>|null} Lang strings, loaded once. */
@@ -79,6 +81,12 @@ const buildContext = (model, str, validation) => {
         layouts: layouts.map(l => option(l, str['clozedlglayout' + l], model.layout)),
         syntaxes: ['simple', 'classic'].map(s => option(s, str['clozedlgsyntax' + s], model.syntax)),
         marks: model.marks,
+        size: model.size,
+        placeholder: model.placeholder,
+        showsize: sizeApplies(model),
+        showplaceholder: placeholderApplies(model),
+        sizeerror: !!validation && validation.errors.includes('size'),
+        placeholdererror: !!validation && validation.errors.includes('placeholder'),
         ischoice: model.type === 'mc' || model.type === 'mr',
         issa: model.type === 'sa',
         isnum: model.type === 'num',
@@ -120,6 +128,8 @@ const readForm = (form, model) => {
     model.layout = value('layout') ?? model.layout;
     model.syntax = value('syntax') ?? model.syntax;
     model.marks = value('marks') ?? model.marks;
+    model.size = value('size') ?? model.size;
+    model.placeholder = value('placeholder') ?? model.placeholder;
     const shuffle = form.querySelector('[name="shuffle"]');
     if (shuffle) {
         model.shuffle = shuffle.checked;
@@ -210,12 +220,12 @@ export const openDialogue = async(view) => {
     body.addEventListener('input', updatePreview);
     body.addEventListener('change', (e) => {
         const name = e.target.name;
-        if (name === 'type') {
+        if (name === 'type' || name === 'layout') {
             readForm(form(), model);
             if (model.type === 'mr' && model.layout === 'dropdown') {
                 model.layout = 'vertical';
             }
-            render(null, '[name="type"]');
+            render(null, `[name="${name}"]`);
         } else if (name === 'grade') {
             const custom = e.target.closest('[data-region="answer-row"]').querySelector('[name="customgrade"]');
             custom.classList.toggle('d-none', e.target.value !== 'custom');

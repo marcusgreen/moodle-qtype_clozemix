@@ -55,3 +55,18 @@ Feature: Insert and edit gaps with the source editor dialogue
     And I should see "{checkboxes: =Paris | Berlin}" in the ".codemirror-cloze-editor" "css_element"
     And I press "id_submitbutton"
     And I should see "clozemix-gap" in the "categoryquestions" "table"
+
+  Scenario: Set a gap width and placeholder text from the dialogue
+    Given I set the field "Question text" to "Pi to two decimal places is"
+    When I press "Cloze source editor (CodeMirror)"
+    And I press "Insert gap"
+    And I set the field "Type" in the "Insert gap" "dialogue" to "Numerical"
+    And I set the field "Answer 1" in the "Insert gap" "dialogue" to "3.14"
+    And I set the field "Gap width" in the "Insert gap" "dialogue" to "6"
+    And I set the field "Placeholder text" in the "Insert gap" "dialogue" to "2 decimal places"
+    Then I should see "{size 6 placeholder \"2 decimal places\": 3.14}" in the "[data-region='preview']" "css_element"
+    And I click on "Insert" "button" in the "Insert gap" "dialogue"
+    And I press "id_submitbutton"
+    And I choose "Preview" action for "clozemix-gap" in the question bank
+    And the "placeholder" attribute of ".que input[type=text]" "css_element" should contain "2 decimal places"
+    And the "size" attribute of ".que input[type=text]" "css_element" should contain "6"

@@ -107,7 +107,9 @@ Editing an existing multiple-choice gap, with feedback added to two answers:
 ![The Edit gap form loaded from an existing block](images/edit-gap.png)
 
 The form has fields for the type (multiple choice, multiple response, short
-answer or numerical), the layout, shuffling, case sensitivity and marks. Each
+answer or numerical), the layout, shuffling, case sensitivity and marks, plus
+**Gap width** and **Placeholder text** where they apply (see
+[Placeholder text and gap width](#placeholder-text-and-gap-width)). Each
 answer row has a grade (correct, 50%, incorrect or another percentage),
 feedback, and a tolerance for numerical answers. Use the arrow buttons to
 reorder answers. **Syntax** chooses simple or classic output, and **Result**
@@ -190,6 +192,8 @@ They can be combined, e.g. `{2 pts shuffled vertical: …}`.
 | `vertical` | Vertical radio buttons |
 | `horizontal` | Horizontal radio buttons |
 | `checkboxes` | Multi-response (several answers can be selected) |
+| `size N` | Width of the answer box in characters, 1–100 (short-answer and numerical gaps) |
+| `placeholder "text"` | Hint text shown in the empty answer box; for a drop-down it labels the empty choice (not for radio buttons or checkboxes) |
 
 Examples:
 
@@ -201,7 +205,36 @@ Examples:
 {2 pts checkboxes: =Apple | =Banana | Burger}
                                            multi-response, 2 marks, Burger is a distractor
 {mc: 10 | 20 | 30}                         numeric multiple choice (classic MC, not numerical)
+{size 20: Paris}                           answer box 20 characters wide
+{placeholder "one word": Paris}            hint shown in the empty box
 ```
+
+### Placeholder text and gap width
+
+`placeholder "text"` puts a hint in the empty answer box, for example the
+kind of answer expected: `{placeholder "one word, check the spelling": Paris}`
+or `{placeholder "2 decimal places": 3.14 ±0.005}`. The hint disappears when
+the student types. In a drop-down, `{placeholder "Choose a capital": Paris |
+Berlin}` labels the empty first choice instead of leaving it blank.
+
+`size N` sets the width of a short-answer or numerical box to exactly N
+characters: `{size 6: 3.14}`. Without it the box is sized to fit the
+answers, with a little random padding so the width does not give the answer
+away, and is widened to fit any placeholder text.
+
+The two can be combined with marks and the other keywords in any order:
+
+```
+{2 pts size 8 placeholder "2 d.p.": 3.14 ±0.005}
+```
+
+- Write the placeholder in double quotes; use `\"` for a quote inside it.
+  Curly quotes (`“…”`) also work. It can be up to 100 characters.
+- `size` only applies to short-answer and numerical boxes, and placeholder
+  text does not apply to radio buttons or checkboxes; using them there is an
+  error.
+- Both are simple-syntax features: the classic syntax has no place for
+  them.
 
 ### Per-answer details
 

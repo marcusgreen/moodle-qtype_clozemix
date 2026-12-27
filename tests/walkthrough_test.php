@@ -47,6 +47,36 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
                 preg_quote($state->default_string(true), '~') . '~');
     }
 
+    /**
+     * Gap width and placeholder text are shown in the attempt.
+     */
+    public function test_gap_display_rendered(): void {
+        $q = \test_question_maker::make_question('clozemix', 'twosubq');
+        $q->gapdisplay[1] = ['size' => 12, 'placeholder' => 'one "word"'];
+        $q->gapdisplay[2] = ['size' => null, 'placeholder' => 'Choose an animal'];
+        $this->start_attempt_at_question($q, 'deferredfeedback', 2);
+        $this->render();
+
+        $input = '~<input[^>]* size="12"[^>]* placeholder="one &quot;word&quot;"~';
+        $this->assertMatchesRegularExpression($input, $this->currentoutput);
+        $option = '~<option[^>]*value=""[^>]*>Choose an animal</option>~';
+        $this->assertMatchesRegularExpression($option, $this->currentoutput);
+    }
+
+    /**
+     * Without a width, the text box widens to fit its placeholder text.
+     */
+    public function test_gap_display_placeholder_widens_box(): void {
+        $q = \test_question_maker::make_question('clozemix', 'twosubq');
+        $placeholder = str_repeat('x', 40);
+        $q->gapdisplay[1] = ['size' => null, 'placeholder' => $placeholder];
+        $this->start_attempt_at_question($q, 'deferredfeedback', 2);
+        $this->render();
+
+        $input = '~<input[^>]* size="41"[^>]* placeholder="' . $placeholder . '"~';
+        $this->assertMatchesRegularExpression($input, $this->currentoutput);
+    }
+
     public function test_deferred_feedback(): void {
 
         // Create a clozemix question.
