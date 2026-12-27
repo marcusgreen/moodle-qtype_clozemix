@@ -1001,7 +1001,7 @@ function qtype_clozemix_simple_parse_number(string $answer) {
 /**
  * Validate a clozemix question.
  *
- * @param object $question  The clozemix question to validate as returned by qtype_clozemix_extract_question
+ * @param stdClass $question The clozemix question to validate as returned by qtype_clozemix_extract_question
  * @return array Array of error messages with questions field names as keys.
  */
 function qtype_clozemix_validate_question(stdClass $question): array {
