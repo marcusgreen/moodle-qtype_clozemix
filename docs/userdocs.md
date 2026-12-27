@@ -217,6 +217,14 @@ or `{placeholder "2 decimal places": 3.14 ±0.005}`. The hint disappears when
 the student types. In a drop-down, `{placeholder "Choose a capital": Paris |
 Berlin}` labels the empty first choice instead of leaving it blank.
 
+```
+Pi to two decimal places is {size 6 placeholder "2 d.p.": 3.14 ±0.005}.
+The capital of France is {placeholder "Choose a capital": Paris | Berlin | Madrid}.
+The chemical symbol for sodium is {size 4 placeholder "symbol": Na}.
+```
+
+![Gaps showing placeholder hints in narrow boxes and a labelled drop-down](images/placeholder-width.png)
+
 `size N` sets the width of a short-answer or numerical box to exactly N
 characters: `{size 6: 3.14}`. Without it the box is sized to fit the
 answers, with a little random padding so the width does not give the answer

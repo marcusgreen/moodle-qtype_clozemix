@@ -16,6 +16,11 @@ the questions from the course question bank.
 
 <a href="https://moodle-playground.com/?blueprint-url=https://raw.githubusercontent.com/marcusgreen/moodle-qtype_clozemix/refs/heads/main/blueprint.json" target="_blank" rel="noopener"><img src="https://raw.githubusercontent.com/ateeducacion/action-moodle-playground-pr-preview/refs/heads/main/assets/playground-preview-button.svg" alt="Preview in Moodle Playground" width="200"></a>
 
+If you have opened the demo before and see "questions with invalid types"
+or an older version, open the Playground side panel (top right) and click
+**Reset Playground**. The Playground keeps your earlier site in the browser
+and does not always reinstall the plugin when the demo changes.
+
 **Cloze mix** is a Moodle question type for passages of text with embedded
 sub-questions: short answer, numerical, multiple choice and multiple
 response. It is a fork of the core Embedded answers (Cloze) question type
