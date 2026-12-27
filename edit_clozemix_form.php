@@ -73,12 +73,38 @@ class qtype_clozemix_edit_form extends question_edit_form {
             // TODO MDL-43779 should not have quiz-specific code here.
             $this->savedquestiondisplay = fullclone($question);
             $questiondata = question_bank::load_question($question->id);
-            $this->nbofquiz = \qbank_usage\helper::get_question_entry_usage_count($questiondata);
+            $this->nbofquiz = $this->get_quiz_usage_count($questiondata);
             $this->usedinquiz = $this->nbofquiz > 0;
             $this->nbofattempts = \qbank_usage\helper::get_question_attempts_count_in_quiz((int)$question->id);
         }
 
         parent::__construct($submiturl, $question, $category, $contexts, $formeditable);
+    }
+
+    /**
+     * Count the quizzes that use this question.
+     *
+     * Core's usage query wraps a UNION in parentheses, which SQLite (used by
+     * Moodle Playground) rejects. If it fails, fall back to counting the
+     * quizzes whose slots reference this question's bank entry, so the edit
+     * form still opens.
+     *
+     * @param question_definition $questiondata the question being edited.
+     * @return int number of quizzes using the question.
+     */
+    protected function get_quiz_usage_count($questiondata): int {
+        global $DB;
+        try {
+            return \qbank_usage\helper::get_question_entry_usage_count($questiondata);
+        } catch (dml_read_exception $e) {
+            $sql = "SELECT COUNT(DISTINCT slot.quizid)
+                      FROM {quiz_slots} slot
+                      JOIN {question_references} qr ON qr.itemid = slot.id
+                     WHERE qr.component = 'mod_quiz'
+                       AND qr.questionarea = 'slot'
+                       AND qr.questionbankentryid = ?";
+            return $DB->count_records_sql($sql, [$questiondata->questionbankentryid]);
+        }
     }
 
     protected function definition_inner($mform) {

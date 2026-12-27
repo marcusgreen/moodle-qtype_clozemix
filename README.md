@@ -31,9 +31,6 @@ The capital of France is {Paris | Berlin | Madrid}, and the capital of Japan is 
 The classic Cloze syntax still works unchanged, and both syntaxes can be
 mixed in one question.
 
-For custom development and consultancy contact Moodle Partner
-[Catalyst EU](https://www.catalyst-eu.net/).
-
 - **Source code**: <https://github.com/marcusgreen/moodle-qtype_clozemix>
 - **User guide**: [`docs/userdocs.md`](./docs/userdocs.md)
 
@@ -151,4 +148,5 @@ php admin/cli/cfg.php --component=qtype_clozemix --name=simple_syntax --set=0
 ## License
 
 This plugin is licensed under the
-[GNU GPL v3 or later](https://www.gnu.org/licenses/gpl-3.0.html).
+[GNU GPL v3 or later](https://www.gnu.org/licenses/gpl-3.0.html). See
+[`LICENSE`](./LICENSE) for the full text.
