@@ -10,6 +10,11 @@ the sub-question marks.
 The capital of France is {Paris | Berlin | Madrid}, and the capital of Japan is {Tokyo}.
 ```
 
+This is how a student sees a question with a drop-down, a short answer,
+multi-response checkboxes and a numerical gap, after submitting:
+
+![A Clozemix question after submission, marked 3.5 out of 4](images/student-view.png)
+
 There are two ways to write the embedded blocks:
 
 - the **simple syntax** (recommended) — short, readable, type auto-detected;
@@ -56,6 +61,16 @@ is no toggle and the field behaves exactly as the standard editor —
 saving is unaffected either way. The **? help icon** next to the
 Question text label summarises the source-editor features.
 
+The rich-text view, with the **Cloze source editor (CodeMirror)** button
+above it:
+
+![The rich-text editor with the Cloze source editor button](images/rich-text-view.png)
+
+The same text in the source view, with line numbers and the **{ } Insert
+gap** / **Edit gap** button:
+
+![The CodeMirror source view showing four gaps](images/source-editor.png)
+
 ### Completion
 
 Suggestions appear as you type; press **Ctrl+Space** to force them, and
@@ -69,6 +84,8 @@ depends on where the cursor is:
 | After `{1:` (classic shape) | The classic type codes (`MC`, `MCV`, `MCVS`, `SAC`, `MR`, …) with explanations |
 | At the start of an answer (after the keyword/type colon, `{` or a separator) | `=` correct-answer prefix, `50%` and `-25%` partial/negative credit, `*` catch-all, `#` per-answer feedback, and `±` tolerance |
 
+![Completion pop-up listing the keywords after typing an opening brace](images/completion.png)
+
 ### Insert / Edit gap
 
 In the source view, the **{ } Insert gap** button (or **Alt+Enter**) opens
@@ -80,6 +97,14 @@ follows the cursor:
   replaces it.
 - Elsewhere it reads **{ } Insert gap**, and **Insert** adds a new block at
   the cursor. Selected text becomes the first answer.
+
+Inserting a numerical gap with a tolerance and a partial-credit answer:
+
+![The Insert gap form for a numerical gap](images/insert-gap.png)
+
+Editing an existing multiple-choice gap, with feedback added to two answers:
+
+![The Edit gap form loaded from an existing block](images/edit-gap.png)
 
 The form has fields for the type (multiple choice, multiple response, short
 answer or numerical), the layout, shuffling, case sensitivity and marks. Each
@@ -111,6 +136,8 @@ the explanation:
 - answers that look comma-separated (`{London,Paris,Berlin}`) — use `|`
   between answers (a bare comma list of 3+ items is a red error; a single
   comma is a yellow warning, since commas also occur inside answers)
+
+![A red underline under a comma-separated answer list, with its hover message](images/inline-check.png)
 
 These checks are advisory only: the server still parses and validates on
 **Decode and verify** and on save, and its messages win if the two ever
