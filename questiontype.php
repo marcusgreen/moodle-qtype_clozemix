@@ -317,6 +317,104 @@ class qtype_clozemix extends question_type {
         parent::delete_files($questionid, $contextid);
         $this->delete_files_in_hints($questionid, $contextid);
     }
+
+    /**
+     * Import a Cloze mix question from Moodle XML.
+     *
+     * Core's XML format has no special case for this type, so it hands the
+     * question to this method. The question text with its gaps comes from
+     * <clozemixquestiontext>, written by export_to_xml(). Files exported
+     * before that element existed carry the gaps in <questiontext> instead.
+     *
+     * @param array $data the question as parsed XML.
+     * @param stdClass|null $question not used.
+     * @param qformat_xml $format the importer.
+     * @param mixed $extra not used.
+     * @return stdClass|false the question, or false if it is not a valid Cloze mix question.
+     */
+    public function import_from_xml($data, $question, qformat_xml $format, $extra = null) {
+        if (($data['@']['type'] ?? '') !== 'clozemix') {
+            return false;
+        }
+
+        // Files and format live on <questiontext>, even when the text itself
+        // comes from <clozemixquestiontext>.
+        $questiontext = $format->import_text_with_files($data, ['#', 'questiontext', 0]);
+        if (isset($data['#']['clozemixquestiontext'][0])) {
+            $path = ['#', 'clozemixquestiontext', 0, '#', 'text', 0, '#'];
+            $questiontext['text'] = $format->getpath($data, $path, '', true);
+        }
+
+        $qo = qtype_clozemix_extract_question($questiontext);
+        $errors = qtype_clozemix_validate_question($qo);
+        if ($errors) {
+            // The importer's own error() is protected, so report the same way.
+            $message = get_string('invalidclozemixquestion', 'qtype_clozemix', implode(' ', $errors));
+            echo html_writer::div(html_writer::tag('strong', $message), 'importerror');
+            $format->importerrors++;
+            return false;
+        }
+
+        $qo->qtype = 'clozemix';
+        if (isset($format->course)) {
+            $qo->course = $format->course;
+        }
+        if (isset($data['#']['name'])) {
+            $qo->name = $format->clean_question_name($format->import_text($data['#']['name'][0]['#']['text']));
+        } else {
+            $default = get_string('questionname', 'question');
+            $qo->name = $format->create_default_question_name($qo->questiontext['text'], $default);
+        }
+        $qo->questiontextformat = $questiontext['format'];
+        $qo->questiontext = $qo->questiontext['text'];
+        if (!empty($questiontext['itemid'])) {
+            $qo->questiontextitemid = $questiontext['itemid'];
+        }
+
+        $qo->idnumber = $format->getpath($data, ['#', 'idnumber', 0, '#'], null);
+
+        $textformat = $format->get_format($qo->questiontextformat);
+        $generalfeedback = $format->import_text_with_files($data, ['#', 'generalfeedback', 0], '', $textformat);
+        $qo->generalfeedback = $generalfeedback['text'];
+        $qo->generalfeedbackformat = $generalfeedback['format'];
+        if (!empty($generalfeedback['itemid'])) {
+            $qo->generalfeedbackitemid = $generalfeedback['itemid'];
+        }
+
+        $qo->penalty = $format->getpath($data, ['#', 'penalty', 0, '#'], 0.3333333);
+        // Fix problematic rounding from old files.
+        if (abs($qo->penalty - 0.3333333) < 0.005) {
+            $qo->penalty = 0.3333333;
+        }
+
+        $format->import_hints($qo, $data, true, false, $textformat);
+        $format->import_question_tags($qo, $data);
+
+        return $qo;
+    }
+
+    /**
+     * Export the Cloze mix specific part of a question to Moodle XML.
+     *
+     * Core writes <questiontext> as stored, with {#1}-style placeholders, and
+     * a plugin can only add to what follows it. So the text with each gap
+     * put back is written as <clozemixquestiontext>, which import_from_xml()
+     * reads.
+     *
+     * @param stdClass $question the question data.
+     * @param qformat_xml $format the exporter.
+     * @param mixed $extra not used.
+     * @return string XML to add inside the <question> element.
+     */
+    public function export_to_xml($question, qformat_xml $format, $extra = null) {
+        $text = $question->questiontext;
+        foreach ($question->options->questions as $index => $subq) {
+            $text = str_replace('{#' . $index . '}', $subq->questiontext, $text);
+        }
+        return '    <clozemixquestiontext format="' . $format->get_format($question->questiontextformat) . "\">\n"
+                . $format->writetext($text, 3)
+                . "    </clozemixquestiontext>\n";
+    }
 }
 
 

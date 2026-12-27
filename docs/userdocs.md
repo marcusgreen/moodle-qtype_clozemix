@@ -316,6 +316,11 @@ setting (default on; there is no per-question switch).
   importing such an export **requires a site running this plugin version** —
   on an older site (without the simple parser) those blocks would be treated
   as literal text. Classic-syntax exports remain importable everywhere.
+- Import and export work on a standard Moodle site; no changes to Moodle's
+  own XML format are needed. The exported file stores the question text with
+  its gaps in a `<clozemixquestiontext>` element. Files exported by older
+  versions of the plugin, which keep the gaps in `<questiontext>`, still
+  import.
 
 ---
 
