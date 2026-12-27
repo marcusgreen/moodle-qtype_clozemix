@@ -1,6 +1,15 @@
 # Plan: IntelliSense-style completion for the Clozemix editor
 
-> **Status:** plan only — no code changed. `report_sql` (in the mdl53pg
+> **Status (branch `feature/intellisense-editor`):** M1–M4 implemented —
+> trimmed CodeMirror bundle (`amd/src/codemirror-lazy.js`, see
+> `docs/build-codemirror-lazy.md`), source editor with completion,
+> snippets, hover and lint (`amd/src/editor.js` +
+> `amd/src/cloze-context.js`). The question text keeps the standard
+> rich-text editor as the default view, with a toggle button into the
+> CodeMirror source view (same underlying textarea; content is synced
+> both ways and pushed into the rich editor on submit from source mode),
+> as preferred in §5.
+> `report_sql` (in the mdl53pg
 > install, `report/sql/amd/src/editor.js`) is the *reference
 > implementation* showing what CodeMirror 6 can do; the goal here is the
 > same treatment for **Clozemix syntax** in the clozemix question editor.

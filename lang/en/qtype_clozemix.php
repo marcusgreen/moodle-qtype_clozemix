@@ -23,6 +23,85 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['clozecatchall'] = 'Catch-all answer (*)';
+$string['clozedlgadd'] = 'Add an answer';
+$string['clozedlganswer'] = 'Answer {$a}';
+$string['clozedlgcorrect'] = 'Correct (100%)';
+$string['clozedlgcustom'] = 'Other %';
+$string['clozedlgcustomgrade'] = 'Grade in percent (-100 to 100)';
+$string['clozedlgeditgap'] = 'Edit gap';
+$string['clozedlgerrbrace'] = 'The simple syntax does not allow { in answers or feedback. Choose the classic syntax instead.';
+$string['clozedlgerremptyanswer'] = 'An answer with feedback must not be empty.';
+$string['clozedlgerrgrade'] = 'A custom grade must be a number between -100 and 100.';
+$string['clozedlgerrmarks'] = 'Marks must be a whole number.';
+$string['clozedlgerrnoanswers'] = 'Enter at least one answer.';
+$string['clozedlgerrnocorrect'] = 'At least one answer must be correct (100%; any positive grade for multiple response).';
+$string['clozedlgerrnumeric'] = 'Numerical answers must be a number or *.';
+$string['clozedlgerrtolerance'] = 'The tolerance must be a positive number.';
+$string['clozedlgerrtwochoices'] = 'Multiple choice and multiple response need at least two answers.';
+$string['clozedlggaphelp'] = 'Insert a gap at the cursor, or edit the gap the cursor is in (Alt+Enter)';
+$string['clozedlghalf'] = '50%';
+$string['clozedlgincorrect'] = 'Incorrect (0%)';
+$string['clozedlginsert'] = 'Insert';
+$string['clozedlginsertgap'] = 'Insert gap';
+$string['clozedlglayout'] = 'Layout';
+$string['clozedlglayoutdropdown'] = 'Drop-down menu';
+$string['clozedlglayouthorizontal'] = 'Horizontal';
+$string['clozedlglayoutvertical'] = 'Vertical';
+$string['clozedlgmarks'] = 'Marks';
+$string['clozedlgpreview'] = 'Result';
+$string['clozedlgsyntax'] = 'Syntax';
+$string['clozedlgsyntaxclassic'] = 'Classic ({1:MC:=A~B})';
+$string['clozedlgsyntaxsimple'] = 'Simple ({A | B})';
+$string['clozedlgtolerance'] = 'Tolerance (±)';
+$string['clozedlgtype'] = 'Type';
+$string['clozedlgtypemc'] = 'Multiple choice (one answer)';
+$string['clozedlgtypemr'] = 'Multiple response (checkboxes)';
+$string['clozedlgtypenum'] = 'Numerical';
+$string['clozedlgtypesa'] = 'Short answer';
+$string['clozedlgunreadable'] = 'The gap at the cursor could not be read. Fix the underlined errors, or edit it by hand.';
+$string['clozedlgupdate'] = 'Update';
+$string['clozehtmleditor'] = 'Rich-text (HTML) editor';
+$string['clozeerrcommas'] = 'Answers look comma-separated. Use | between answers (simple syntax) or ~ (classic syntax).';
+$string['clozeerrconflict'] = 'Conflicting or duplicated keywords.';
+$string['clozeerremptyanswer'] = 'Empty answer.';
+$string['clozeerrtypecode'] = 'Unknown classic type code.';
+$string['clozeerrunclosed'] = 'Unclosed { — this block has no closing brace.';
+$string['clozeerrunknownkw'] = 'Unknown keyword.';
+$string['clozefrcorrect'] = 'Fully correct answer (=)';
+$string['clozefrnegative'] = 'Negative credit, e.g. -25%';
+$string['clozefrpercent'] = 'Partial credit, e.g. 50%';
+$string['clozefeedback'] = 'Per-answer feedback (#...)';
+$string['clozekwcase'] = 'Case-sensitive short answer';
+$string['clozekwcheckboxes'] = 'Multi-response: several answers can be selected';
+$string['clozekwdropdown'] = 'Drop-down menu in the text (default)';
+$string['clozekwhorizontal'] = 'Horizontal list of choices';
+$string['clozekwmc'] = 'Multiple choice, single answer';
+$string['clozekwnum'] = 'Numerical answer';
+$string['clozekwpts'] = 'Marks for this sub-question (e.g. 2 pts:)';
+$string['clozesourceeditor'] = 'Cloze source editor (CodeMirror)';
+$string['clozekwsa'] = 'Short answer (all answers correct by default)';
+$string['clozekwshuffled'] = 'Shuffle the choices';
+$string['clozekwvertical'] = 'Vertical list of choices';
+$string['clozetmplclassic'] = 'New block in classic syntax';
+$string['clozetmplcheckboxes'] = 'New multi-response block';
+$string['clozetmplmc'] = 'New multiple-choice block (first answer correct)';
+$string['clozetmplpts'] = 'New block worth 2 marks';
+$string['clozetmplsa'] = 'New short-answer block';
+$string['clozetolerance'] = 'Accepted error, e.g. ±0.5';
+$string['clozetypemc'] = 'Classic: multiple choice drop-down';
+$string['clozetypemch'] = 'Classic: multiple choice horizontal';
+$string['clozetypemchs'] = 'Classic: multiple choice horizontal shuffled';
+$string['clozetypemcv'] = 'Classic: multiple choice vertical';
+$string['clozetypemcvs'] = 'Classic: multiple choice vertical shuffled';
+$string['clozetypemcs'] = 'Classic: multiple choice shuffled';
+$string['clozetypemr'] = 'Classic: multi-response';
+$string['clozetypemrh'] = 'Classic: multi-response horizontal';
+$string['clozetypemrhs'] = 'Classic: multi-response horizontal shuffled';
+$string['clozetypemrs'] = 'Classic: multi-response shuffled';
+$string['clozetypenumerical'] = 'Classic: numerical';
+$string['clozetypesa'] = 'Classic: short answer';
+$string['clozetypesac'] = 'Classic: short answer, case-sensitive';
 $string['confirmquestionsaveasedited'] = 'I confirm that I want the question to be saved as edited';
 $string['confirmsave'] = 'Confirm then save {$a}';
 $string['correctanswer'] = 'Correct answer';
@@ -68,6 +147,15 @@ $string['questionsaveasedited'] = 'The question will be saved as edited';
 $string['questiontypechanged'] = 'Question type changed';
 $string['questiontypechangedcomment'] = 'At least one question type has been changed.<br />Did you add, delete or move a question?<br />Look ahead.';
 $string['questionusedinquiz'] = 'This question is used in {$a->nb_of_quiz} quiz(s), total attempt(s) : {$a->nb_of_attempts} ';
+$string['questiontext'] = 'Question text';
+$string['questiontext_help'] = '
+<p>The question text opens in the rich-text (HTML) editor. Use the <strong>Cloze source editor (CodeMirror)</strong> button above the field to switch to the source view — both views edit the same text, and you can switch back at any time. In the source view, type any HTML markup by hand.</p>
+<ul>
+<li>Type <strong>{</strong> to insert a block template, then press <strong>Tab</strong> to jump from one answer tab-stop to the next.</li>
+<li>Inside a block, suggestions offer the <strong>keywords</strong> (sa, num, mc, case, shuffled, vertical, horizontal, dropdown, checkboxes — any letter case), <strong>classic type codes</strong> after {1:, and per-answer <strong>fractions</strong> (=, 50%, -25%), <strong>*</strong> catch-all, <strong>#</strong> feedback and <strong>±</strong> tolerance. Press <strong>Ctrl+Space</strong> to show suggestions and <strong>Tab</strong> to accept.</li>
+<li>Hover over a keyword or classic type code (e.g. case, MCVS) to see what it does.</li>
+<li>Underlined text is likely a mistake (red for definite syntax errors: unclosed {, unknown or conflicting keywords, empty answer, answers separated by commas instead of |; yellow if it may be intentional) — hover it for details. These checks are advisory; saving still validates on the server.</li>
+</ul>';
 $string['regradeissuenumsubquestionschanged'] = 'The number of embedded sub-questions in the question has changed.';
 $string['simplebadblock'] = 'The text "{$a}" is not a valid embedded answer. Please check the syntax.';
 $string['simpleconflictingkeywords'] = 'The keywords "{$a}" cannot be combined in one embedded answer.';

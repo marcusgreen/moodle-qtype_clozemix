@@ -24,7 +24,11 @@ appearance (`{#1}`, `{#2}`, …).
 
 1. In the question bank, choose **Add a new question → Clozemix**.
 2. Give the question a **name** and type the passage into **Question text**,
-   embedding blocks such as `{Paris | Berlin}` where the blanks go.
+   embedding blocks such as `{Paris | Berlin}` where the blanks go. The
+   field opens in the normal rich-text editor; use the
+   **Cloze source editor** button above it to switch to a source view with
+   completion and checks as you type — see
+   [The source editor](#the-source-editor-intellisense) below.
 3. Optionally add **general feedback** (shown after answering) and hints.
 4. Press **Decode and verify the question text** to check the blocks parse
    as you intended — each sub-question is listed with its type, answers,
@@ -39,6 +43,81 @@ appearance (`{#1}`, `{#2}`, …).
 
 ---
 
+## The source editor (IntelliSense)
+
+The **Question text** field opens in the normal rich-text (HTML) editor.
+A **Cloze source editor (CodeMirror)** button above the field toggles to a
+plain-text source view with help built in; the button then offers the
+**Rich-text (HTML) editor** to switch back. Both views edit the same
+underlying text, so you can format with the rich editor and author the
+`{…}` blocks in the source view. In the source view, type any HTML
+formatting or `<img>` markup by hand. If JavaScript is unavailable there
+is no toggle and the field behaves exactly as the standard editor —
+saving is unaffected either way. The **? help icon** next to the
+Question text label summarises the source-editor features.
+
+### Completion
+
+Suggestions appear as you type; press **Ctrl+Space** to force them, and
+**Tab** (or Enter/click) to accept the highlighted one. What is offered
+depends on where the cursor is:
+
+| Cursor position | Suggestions |
+|---|---|
+| Outside any block, after typing `{` | Block templates: short answer `{…}`, multiple choice `{… \| …}`, `{2 pts: …}`, `{checkboxes: …}`, and a classic `{1:MC:=…~…}` block. Accepting a template leaves tab-stops — press **Tab** to jump from the first answer to the next |
+| Start of a block (`{s…`) | `2 pts:` and the simple-syntax keywords (`sa`, `num`, `mc`, `case`, `shuffled`, `dropdown`, `vertical`, `horizontal`, `checkboxes`) in any letter case, each with a one-line explanation |
+| After `{1:` (classic shape) | The classic type codes (`MC`, `MCV`, `MCVS`, `SAC`, `MR`, …) with explanations |
+| At the start of an answer (after the keyword/type colon, `{` or a separator) | `=` correct-answer prefix, `50%` and `-25%` partial/negative credit, `*` catch-all, `#` per-answer feedback, and `±` tolerance |
+
+### Insert / Edit gap
+
+In the source view, the **{ } Insert gap** button (or **Alt+Enter**) opens
+a form for building one gap without typing the syntax. The button label
+follows the cursor:
+
+- With the cursor **inside a block** (or just after its `}`) the button
+  reads **{ } Edit gap**. The form loads that block, and **Update**
+  replaces it.
+- Elsewhere it reads **{ } Insert gap**, and **Insert** adds a new block at
+  the cursor. Selected text becomes the first answer.
+
+The form has fields for the type (multiple choice, multiple response, short
+answer or numerical), the layout, shuffling, case sensitivity and marks. Each
+answer row has a grade (correct, 50%, incorrect or another percentage),
+feedback, and a tolerance for numerical answers. Use the arrow buttons to
+reorder answers. **Syntax** chooses simple or classic output, and **Result**
+shows the exact block that will be written. The form keeps the syntax of the
+block you are editing. In simple syntax it writes only the keywords and
+`=`/`%NN%` prefixes the defaults need.
+Empty answer rows are dropped. The form checks answers before saving, so a
+block with no correct answer or a non-numeric numerical answer is not
+written.
+
+### Hover documentation
+
+Hover the mouse over a keyword (`case`, `shuffled`, …), over `pts`, or
+over a classic type code (`MCVS`) to see what it does.
+
+### Inline checks
+
+Likely mistakes are underlined while you type — hover an underline for
+the explanation:
+
+- unclosed `{` with no matching `}`
+- unknown classic type code (e.g. `{1:ZZZ:…}`)
+- unknown keyword in a keyword prefix (e.g. `{case frobnicate: …}`)
+- duplicated or conflicting keywords (`{vertical horizontal: …}`, `{sa num: …}`)
+- an empty answer (`{Paris || Berlin}`)
+- answers that look comma-separated (`{London,Paris,Berlin}`) — use `|`
+  between answers (a bare comma list of 3+ items is a red error; a single
+  comma is a yellow warning, since commas also occur inside answers)
+
+These checks are advisory only: the server still parses and validates on
+**Decode and verify** and on save, and its messages win if the two ever
+disagree.
+
+---
+
 ## The simple syntax
 
 ```
@@ -50,7 +129,7 @@ Everything except the answers is optional:
 | Element | Meaning | Example |
 |---|---|---|
 | `N pts:` | Marks for this sub-question (integer; default 1) | `{2 pts: Paris \| Berlin}` |
-| keywords | Lowercase words that force type/layout, ending with `:` | `{vertical: A \| B}` |
+| keywords | Words (any letter case) that force type/layout, ending with `:` | `{vertical: A \| B}` |
 | `\|` | Separates the answers | `{Paris \| Berlin}` |
 | `=answer` | Prefix: this answer is fully correct | `{=Paris \| Berlin}` |
 | `NN%answer`, `%-NN%answer` | Prefix: partial (or negative) credit | `{%50%Paris \| =Berlin}` |
@@ -180,6 +259,8 @@ Saving (or pressing **Decode and verify**) checks every block. Common errors:
 
 | Message | Likely cause |
 |---|---|
+| *(editor problem, not a validation message)* No “Cloze source editor” button above Question text, or no line numbers/suggestions in source view | JavaScript is disabled/failed, or a stale cached script is loaded — hard-refresh the page (`Ctrl+Shift+R`); an administrator can purge Moodle’s caches. The rich-text editor keeps working regardless |
+| No completion suggestions appear | The cursor must be inside or just starting a `{…}` block (suggestions are suppressed inside HTML tags) — try **Ctrl+Space** to force the popup |
 | “The question text must include at least one embedded answer” | No `{…}` block was recognised — check braces and keyword case |
 | “This type of question requires at least 2 choices” | A multiple-choice block has only one answer (use `sa:` for short answers) |
 | “This type of question requires at least 1 answers” | An answer is empty (e.g. `{Paris \| \| Berlin}`) |

@@ -418,7 +418,11 @@ function qtype_clozemix_initialise_multichoice_subquestion($wrapped) {
  * @return stdClass the extracted question, with options->questions set.
  */
 function qtype_clozemix_extract_question($text) {
-    // Variable $text is an array [text][format][itemid].
+    // Variable $text is an array [text][format][itemid]. A plain string (e.g.
+    // from a textarea form element) is also accepted.
+    if (is_string($text)) {
+        $text = ['text' => $text, 'format' => FORMAT_HTML, 'itemid' => ''];
+    }
     $question = new stdClass();
     $question->qtype = 'clozemix';
     $question->questiontext = $text;
@@ -997,7 +1001,7 @@ function qtype_clozemix_simple_parse_number(string $answer) {
 /**
  * Validate a clozemix question.
  *
- * @param object $question  The clozemix question to validate as returned by qtype_clozemix_extract_question
+ * @param stdClass $question The clozemix question to validate as returned by qtype_clozemix_extract_question
  * @return array Array of error messages with questions field names as keys.
  */
 function qtype_clozemix_validate_question(stdClass $question): array {

@@ -53,6 +53,8 @@ class restore_qtype_clozemix_plugin extends restore_qtype_plugin {
 
     /**
      * Process the qtype/clozemix element
+     *
+     * @param array|stdClass $data the element data from the backup file
      */
     public function process_clozemix($data) {
         global $DB;
@@ -72,7 +74,7 @@ class restore_qtype_clozemix_plugin extends restore_qtype_plugin {
             $data->question = $newquestionid;
             // Note: clozemix->sequence is a list of question->id values. We aren't
             // recoding them here (because some questions can be missing yet). Instead
-            // we'll perform the recode in the {@link after_execute} method of the plugin
+            // we'll perform the recode in the {@see self::after_execute_question()} method of the plugin
             // that gets executed once all questions have been created.
             // Insert record.
             $newitemid = $DB->insert_record('question_clozemix', $data);
@@ -83,7 +85,7 @@ class restore_qtype_clozemix_plugin extends restore_qtype_plugin {
 
     /**
      * This method is executed once the whole restore_structure_step
-     * this step is part of ({@link restore_create_categories_and_questions})
+     * this step is part of ({@see restore_create_categories_and_questions})
      * has ended processing the whole xml structure. Its name is:
      * "after_execute_" + connectionpoint ("question")
      *
@@ -170,6 +172,9 @@ class restore_qtype_clozemix_plugin extends restore_qtype_plugin {
      * containing sequence (pointing to questions sequence in question_clozemix)
      * and mixed answers. We'll delegate
      * the recoding of answers to the proper qtype
+     *
+     * @param stdClass $state the question_states record
+     * @return string the recoded answer
      */
     public function recode_legacy_state_answer($state) {
         global $DB;

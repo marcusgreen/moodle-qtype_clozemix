@@ -1,0 +1,168 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qtype_clozemix/cloze_dialogue
+
+    Form for inserting or editing one embedded sub-question from the
+    CodeMirror source editor. Rendered by qtype_clozemix/cloze-dialogue.
+
+    Context variables required for this template:
+    * uniqid - Prefix for element ids.
+    * types - Sub-question types [{value, label, selected}].
+    * layouts - Layouts for the selected type [{value, label, selected}].
+    * syntaxes - Output syntaxes [{value, label, selected}].
+    * marks - Marks for the sub-question.
+    * ischoice - Multiple choice or multi-response selected.
+    * issa - Short answer selected.
+    * isnum - Numerical selected.
+    * shuffle - Shuffle checkbox state.
+    * usecase - Case-sensitive checkbox state.
+    * markserror - Marks field is invalid.
+    * errors - Error messages [string].
+    * answers - Answer rows [{index, number, answer, feedback, tolerance, customgrade, iscustom,
+                grades: [{value, label, selected}], answererror, toleranceerror, gradeerror,
+                first, last, single}].
+    * preview - Block text the form will produce.
+
+    Example context (json):
+    {
+        "uniqid": "cloze1",
+        "types": [{"value": "mc", "label": "Multiple choice", "selected": true}],
+        "layouts": [{"value": "dropdown", "label": "Drop-down menu", "selected": true}],
+        "syntaxes": [{"value": "simple", "label": "Simple", "selected": true}],
+        "marks": "1",
+        "ischoice": true,
+        "shuffle": false,
+        "errors": [],
+        "answers": [{"index": 0, "number": 1, "answer": "Paris", "feedback": "", "tolerance": "",
+            "customgrade": "", "iscustom": false, "first": true, "last": true, "single": true,
+            "grades": [{"value": "100", "label": "Correct (100%)", "selected": true}]}],
+        "preview": "{Paris}"
+    }
+}}
+<form class="qtype_clozemix_dialogue" data-region="cloze-dialogue" novalidate>
+    {{#errors.0}}
+    <div class="alert alert-danger" role="alert" data-region="errors">
+        <ul class="mb-0">
+            {{#errors}}<li>{{.}}</li>{{/errors}}
+        </ul>
+    </div>
+    {{/errors.0}}
+    <div class="row g-2 mb-3">
+        <div class="col-sm-5">
+            <label class="form-label" for="{{uniqid}}_type">{{#str}} clozedlgtype, qtype_clozemix {{/str}}</label>
+            <select class="form-select" id="{{uniqid}}_type" name="type">
+                {{#types}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/types}}
+            </select>
+        </div>
+        {{#ischoice}}
+        <div class="col-sm-4">
+            <label class="form-label" for="{{uniqid}}_layout">{{#str}} clozedlglayout, qtype_clozemix {{/str}}</label>
+            <select class="form-select" id="{{uniqid}}_layout" name="layout">
+                {{#layouts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/layouts}}
+            </select>
+        </div>
+        {{/ischoice}}
+        <div class="col-sm-3">
+            <label class="form-label" for="{{uniqid}}_marks">{{#str}} clozedlgmarks, qtype_clozemix {{/str}}</label>
+            <input type="text" inputmode="numeric" class="form-control{{#markserror}} is-invalid{{/markserror}}"
+                id="{{uniqid}}_marks" name="marks" value="{{marks}}" size="3">
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-3 mb-3">
+        {{#ischoice}}
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="{{uniqid}}_shuffle" name="shuffle"{{#shuffle}} checked{{/shuffle}}>
+            <label class="form-check-label" for="{{uniqid}}_shuffle">{{#str}} clozekwshuffled, qtype_clozemix {{/str}}</label>
+        </div>
+        {{/ischoice}}
+        {{#issa}}
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="{{uniqid}}_usecase" name="usecase"{{#usecase}} checked{{/usecase}}>
+            <label class="form-check-label" for="{{uniqid}}_usecase">{{#str}} clozekwcase, qtype_clozemix {{/str}}</label>
+        </div>
+        {{/issa}}
+    </div>
+
+    <ol class="list-unstyled mb-2" data-region="answers">
+        {{#answers}}
+        <li class="border rounded p-2 mb-2" data-region="answer-row" data-index="{{index}}">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-6">
+                    <label class="form-label" for="{{uniqid}}_answer_{{index}}">
+                        {{#str}} clozedlganswer, qtype_clozemix, {{number}} {{/str}}
+                    </label>
+                    <input type="text" class="form-control{{#answererror}} is-invalid{{/answererror}}"
+                        id="{{uniqid}}_answer_{{index}}" name="answer" value="{{answer}}">
+                </div>
+                <div class="col-sm-4">
+                    <label class="form-label" for="{{uniqid}}_grade_{{index}}">{{#str}} gradenoun, core {{/str}}</label>
+                    <div class="d-flex gap-1">
+                        <select class="form-select" id="{{uniqid}}_grade_{{index}}" name="grade">
+                            {{#grades}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/grades}}
+                        </select>
+                        <input type="text" inputmode="decimal"
+                            class="form-control{{^iscustom}} d-none{{/iscustom}}{{#gradeerror}} is-invalid{{/gradeerror}}"
+                            name="customgrade" value="{{customgrade}}" size="4"
+                            aria-label="{{#str}} clozedlgcustomgrade, qtype_clozemix {{/str}}">
+                    </div>
+                </div>
+                <div class="col-sm-2 text-nowrap text-end">
+                    <button type="button" class="btn btn-link btn-icon p-1" data-action="up" {{#first}}disabled{{/first}}
+                        title="{{#str}} moveup, core {{/str}}" aria-label="{{#str}} moveup, core {{/str}}">{{#pix}} t/up, core {{/pix}}</button>
+                    <button type="button" class="btn btn-link btn-icon p-1" data-action="down" {{#last}}disabled{{/last}}
+                        title="{{#str}} movedown, core {{/str}}" aria-label="{{#str}} movedown, core {{/str}}">{{#pix}} t/down, core {{/pix}}</button>
+                    <button type="button" class="btn btn-link btn-icon p-1" data-action="delete" {{#single}}disabled{{/single}}
+                        title="{{#str}} delete, core {{/str}}" aria-label="{{#str}} delete, core {{/str}}">{{#pix}} t/delete, core {{/pix}}</button>
+                </div>
+            </div>
+            <div class="row g-2 mt-0">
+                <div class="{{#isnum}}col-sm-8{{/isnum}}{{^isnum}}col-12{{/isnum}}">
+                    <label class="form-label visually-hidden" for="{{uniqid}}_feedback_{{index}}">{{#str}} feedback, question {{/str}}</label>
+                    <input type="text" class="form-control form-control-sm" id="{{uniqid}}_feedback_{{index}}" name="feedback"
+                        value="{{feedback}}" placeholder="{{#str}} feedback, question {{/str}}">
+                </div>
+                {{#isnum}}
+                <div class="col-sm-4">
+                    <label class="form-label visually-hidden" for="{{uniqid}}_tolerance_{{index}}">{{#str}} clozedlgtolerance, qtype_clozemix {{/str}}</label>
+                    <input type="text" inputmode="decimal"
+                        class="form-control form-control-sm{{#toleranceerror}} is-invalid{{/toleranceerror}}"
+                        id="{{uniqid}}_tolerance_{{index}}" name="tolerance" value="{{tolerance}}"
+                        placeholder="{{#str}} clozedlgtolerance, qtype_clozemix {{/str}}">
+                </div>
+                {{/isnum}}
+            </div>
+        </li>
+        {{/answers}}
+    </ol>
+    <button type="button" class="btn btn-secondary btn-sm mb-3" data-action="add">
+        {{#pix}} t/add, core {{/pix}} {{#str}} clozedlgadd, qtype_clozemix {{/str}}
+    </button>
+
+    <div class="row g-2 align-items-center">
+        <div class="col-sm-4">
+            <label class="form-label" for="{{uniqid}}_syntax">{{#str}} clozedlgsyntax, qtype_clozemix {{/str}}</label>
+            <select class="form-select form-select-sm" id="{{uniqid}}_syntax" name="syntax">
+                {{#syntaxes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/syntaxes}}
+            </select>
+        </div>
+        <div class="col-sm-8">
+            <span class="form-label d-block">{{#str}} clozedlgpreview, qtype_clozemix {{/str}}</span>
+            <code class="d-block border rounded p-2 text-break" data-region="preview" aria-live="polite">{{preview}}</code>
+        </div>
+    </div>
+</form>

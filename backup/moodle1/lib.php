@@ -46,6 +46,9 @@ class moodle1_qtype_clozemix_handler extends moodle1_qtype_handler {
      * assumption then the parent of the embedded questions could be fixed on conversion in theory
      * (by using a temporary stash that keeps clozemix's id and its sequence) but the category
      * fix would be tricky in XML.
+     *
+     * @param array $data grouped question data
+     * @param array $raw grouped raw QUESTION data
      */
     public function process_question(array $data, array $raw) {
 

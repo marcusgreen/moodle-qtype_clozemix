@@ -82,15 +82,32 @@ class qtype_clozemix_edit_form extends question_edit_form {
     }
 
     protected function definition_inner($mform) {
+        global $PAGE;
         $mform->addElement('hidden', 'reload', 1);
         $mform->setType('reload', PARAM_INT);
 
         // Remove meaningless defaultmark field.
         $mform->removeElement('defaultmark');
+
+        // The question text keeps the standard rich-text editor by default;
+        // qtype_clozemix/editor adds a toggle to a CodeMirror source view
+        // (with cloze completion) sharing the same underlying textarea.
+        if (!empty($PAGE)) {
+            $PAGE->requires->js_call_amd('qtype_clozemix/editor', 'init', ['id_questiontext']);
+        }
+        $mform->addHelpButton('questiontext', 'questiontext', 'qtype_clozemix');
+
         $this->confirm = optional_param('confirm', false, PARAM_BOOL);
 
         // Display the questions from questiontext.
-        if ($questiontext = optional_param_array('questiontext', false, PARAM_RAW)) {
+        $questiontext = optional_param_array('questiontext', false, PARAM_RAW);
+        if ($questiontext === false) {
+            // Textarea element: the submitted value is a plain string.
+            if (($rawtext = optional_param('questiontext', null, PARAM_RAW)) !== null) {
+                $questiontext = ['text' => $rawtext, 'format' => FORMAT_HTML, 'itemid' => ''];
+            }
+        }
+        if ($questiontext) {
             $this->questiondisplay = fullclone(qtype_clozemix_extract_question($questiontext));
 
         } else {

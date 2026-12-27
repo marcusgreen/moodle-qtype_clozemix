@@ -29,7 +29,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_clozemix';
-$plugin->version   = 2026122400;
+$plugin->version   = 2026122700;
 
 $plugin->requires  = 2024100700;
 $plugin->dependencies = [

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>amd/src/codemirror-lazy.js</location>
+    <name>CodeMirror 6</name>
+    <description>Editor used for the Clozemix source view with cloze-syntax completion, hover and lint. Regenerated with the pinned build in docs/build-codemirror-lazy.md.</description>
+    <version>state 6.7.6, view 6.44.5, language 6.13.1, autocomplete 6.20.4, commands 6.11.2, lint 6.9.8</version>
+    <license>MIT</license>
+    <licenseversion>MIT</licenseversion>
+    <repository>https://github.com/codemirror/dev</repository>
+    <copyrights>
+      <copyright>2012-present Marijn Haverbeke and contributors</copyright>
+    </copyrights>
+  </library>
+</libraries>
