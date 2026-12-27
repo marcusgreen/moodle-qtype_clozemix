@@ -1,4 +1,4 @@
-# 🧩 Moodle Cloze mix question type
+# Moodle Cloze mix question type
 
 [![Moodle Support](https://img.shields.io/badge/Moodle-%3E%3D%204.5-blue)](https://github.com/marcusgreen/moodle-qtype_clozemix)
 
@@ -25,7 +25,7 @@ For custom development and consultancy contact Moodle Partner
 - **Source code**: <https://github.com/marcusgreen/moodle-qtype_clozemix>
 - **User guide**: [`docs/userdocs.md`](./docs/userdocs.md)
 
-## ✨ Key features
+## Key features
 
 - **Simple syntax**: `{Paris | Berlin}` is a drop-down where the first answer is
   correct, `{Tokyo}` is a short answer and `{42 ±0.5}` is numerical. The type
@@ -50,7 +50,7 @@ For custom development and consultancy contact Moodle Partner
   before you save.
 - **Backup/restore** and **Moodle XML import/export**.
 
-## 🧠 How it works
+## How it works
 
 Each `{…}` block in the question text is one sub-question. Everything except
 the answers is optional:
@@ -73,13 +73,13 @@ the answers is optional:
 The [user guide](./docs/userdocs.md) covers the full syntax, the source
 editor and troubleshooting.
 
-## 📋 Requirements
+## Requirements
 
 - **Moodle 4.5** or later (developed and tested on Moodle 5.3).
 - JavaScript in the browser for the source editor. Without it, the question
   text field works as the standard editor.
 
-## 🚀 Installation
+## Installation
 
 Install with git:
 
@@ -98,7 +98,7 @@ the upgrade from the command line:
 php admin/cli/upgrade.php
 ```
 
-## ⚙️ Configuration
+## Configuration
 
 The simple syntax is on by default. An administrator can switch it off
 site-wide so that only classic blocks are parsed:
@@ -107,7 +107,7 @@ site-wide so that only classic blocks are parsed:
 php admin/cli/cfg.php --component=qtype_clozemix --name=simple_syntax --set=0
 ```
 
-## 🏗️ Code architecture (for contributors)
+## Code architecture (for contributors)
 
 - **`questiontype.php`**: Parses both syntaxes
   (`qtype_clozemix_parse_simple_block()`, `qtype_clozemix_parse_legacy_block()`),
@@ -127,7 +127,7 @@ php admin/cli/cfg.php --component=qtype_clozemix --name=simple_syntax --set=0
   rebuild it.
 - **`tests/`**: PHPUnit and Behat tests.
 
-## 🙏 Credits
+## Credits
 
 - Based on the core Moodle **Embedded answers (Cloze)** question type
   (`qtype_multianswer`).
@@ -136,7 +136,7 @@ php admin/cli/cfg.php --component=qtype_clozemix --name=simple_syntax --set=0
   Stephan Robotta / MoodleDACH.
 - The source editor uses [CodeMirror 6](https://codemirror.net/) (MIT).
 
-## 📜 License
+## License
 
 This plugin is licensed under the
 [GNU GPL v3 or later](https://www.gnu.org/licenses/gpl-3.0.html).
